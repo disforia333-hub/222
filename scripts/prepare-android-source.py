@@ -69,14 +69,12 @@ if (astralgramApiId != '0' && !(astralgramApiHash ==~ /(?i)[0-9a-f]{32}/)) {
 if (astralgramApiId == '0' && !astralgramApiHash.isEmpty()) {
     throw new GradleException('ASTRALGRAM_API_HASH cannot be set while ASTRALGRAM_API_ID is 0')
 }
-def astralgramApiHashEscaped = astralgramApiHash
-
 """
         text = replace_once(text, "android {\n", declaration + "android {\n", "Android Gradle API configuration")
         build_fields = """    defaultConfig {
         buildConfigField "int", "ASTRALGRAM_API_ID", astralgramApiId
         buildConfigField "String", "ASTRALGRAM_API_HASH", "\\"__API_HASH__\\""
-        minSdk 23""".replace("__API_HASH__", astralgramApiHashEscaped)
+        minSdk 23""".replace("__API_HASH__", "$" + "{astralgramApiHash}")
         text = replace_once(text, "    defaultConfig {\n        minSdk 23", build_fields, "Android BuildConfig API credentials")
         return replace_once(text, "apply plugin: 'com.google.gms.google-services'\n", "// Firebase/FCM is disabled until AstralGram supplies its own google-services.json.\n", "Android library Firebase config")
 
