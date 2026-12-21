@@ -54,6 +54,7 @@ type Config struct {
     AppName             string
     Timeout             time.Duration
     BaseURL             string
+    AllowInsecureHTTP    bool // Explicit opt-in for local tests only; production must use HTTPS.
     Client              *http.Client
     Logger              *zap.Logger
 }
@@ -103,8 +104,8 @@ func New(cfg Config) (*Sender, error) {
         baseURL = "https://api.twilio.com"
     }
     parsed, err := url.Parse(baseURL)
-    if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" || parsed.User != nil {
-        return nil, fmt.Errorf("Twilio API base URL must be an absolute http(s) URL without userinfo")
+    if err != nil || (parsed.Scheme != "https" && !(cfg.AllowInsecureHTTP && parsed.Scheme == "http")) || parsed.Host == "" || parsed.User != nil {
+        return nil, fmt.Errorf("Twilio API base URL must be an absolute HTTPS URL without userinfo (HTTP is permitted only with explicit test opt-in)")
     }
     client := cfg.Client
     if client == nil {
@@ -298,6 +299,13 @@ func writeJSON(w http.ResponseWriter, value any) {
     _ = json.NewEncoder(w).Encode(value)
 }
 
+func TestTwilioSenderRejectsInsecureHTTPByDefault(t *testing.T) {
+    _, err := New(Config{AccountSID: testAccountSID, AuthToken: "test-auth-token", From: "+15557654321", BaseURL: "http://127.0.0.1:8080"})
+    if err == nil {
+        t.Fatal("insecure HTTP endpoint accepted without explicit opt-in")
+    }
+}
+
 func TestTwilioSenderPostsSMSAndReturnsProviderSID(t *testing.T) {
     server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
         if r.Method != http.MethodPost || r.URL.Path != "/2010-04-01/Accounts/"+testAccountSID+"/Messages.json" {
@@ -324,7 +332,7 @@ func TestTwilioSenderPostsSMSAndReturnsProviderSID(t *testing.T) {
 
     sender, err := New(Config{
         AccountSID: testAccountSID, AuthToken: "test-auth-token",
-        From: "+15557654321", AppName: "AstralGram", BaseURL: server.URL,
+        From: "+15557654321", AppName: "AstralGram", BaseURL: server.URL, AllowInsecureHTTP: true,
     })
     if err != nil {
         t.Fatalf("New: %v", err)
@@ -348,7 +356,7 @@ func TestTwilioSenderUsesMessagingServiceSID(t *testing.T) {
     defer server.Close()
     sender, err := New(Config{
         AccountSID: testAccountSID, AuthToken: "test-auth-token",
-        MessagingServiceSID: "MGbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", BaseURL: server.URL,
+        MessagingServiceSID: "MGbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", BaseURL: server.URL, AllowInsecureHTTP: true,
     })
     if err != nil {
         t.Fatalf("New: %v", err)
