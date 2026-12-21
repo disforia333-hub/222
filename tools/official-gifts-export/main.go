@@ -432,6 +432,9 @@ func convertAttributes(entries map[string]*zip.File, assets map[string][]byte, a
 	for _, item := range attrs {
 		switch a := item.(type) {
 		case *tg.StarGiftAttributeModel:
+			if a.Document == nil {
+				return nil, nil, nil, nil, nil, nil, fmt.Errorf("model %q has no document", a.Name)
+			}
 			kind, permille, err := rarityInfo(a.Rarity)
 			if err != nil {
 				return nil, nil, nil, nil, nil, nil, fmt.Errorf("model %q: %w", a.Name, err)
@@ -447,6 +450,9 @@ func convertAttributes(entries map[string]*zip.File, assets map[string][]byte, a
 			models = append(models, attributeSpec{Name: a.Name, Animation: assetPath, Permille: permille, Crafted: a.Crafted, Rarity: kind, OfficialDocumentID: docID})
 			srcModels = append(srcModels, sourceAttribute{Name: a.Name, DocumentID: strconv.FormatInt(docID, 10), Rarity: kind, Permille: permille, Crafted: a.Crafted})
 		case *tg.StarGiftAttributePattern:
+			if a.Document == nil {
+				return nil, nil, nil, nil, nil, nil, fmt.Errorf("pattern %q has no document", a.Name)
+			}
 			kind, permille, err := rarityInfo(a.Rarity)
 			if err != nil || kind != "permille" {
 				return nil, nil, nil, nil, nil, nil, fmt.Errorf("pattern %q must have permille rarity", a.Name)
