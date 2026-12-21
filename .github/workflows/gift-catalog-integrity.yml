@@ -8,7 +8,7 @@ on:
       - 'scripts/validate-gift-catalog.py'
       - '.github/workflows/gift-catalog-integrity.yml'
   push:
-    branches: [main, integration/mobile-web-ton-gifts]
+    branches: [main]
     paths:
       - '.gitmodules'
       - 'integrations/platform-sources.lock.json'
