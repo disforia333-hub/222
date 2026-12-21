@@ -51,3 +51,32 @@ A registered server handler proves that the method is recognized by the source t
 ## Current limitation
 
 This file records the source-audited implementation boundary and RPC mapping. It does **not** add a compiled C++ adapter, change the Desktop submodule, or claim runtime connectivity. The next code change must be made against the pinned Desktop source (or a dedicated AstralGram Desktop fork), with the exact generated TL type names and build target verified there before editing.
+
+## Additional implementation found in the pinned Desktop source
+
+The pinned Desktop fork already contains a substantial OpenGram-compatible server-selection and MTProto endpoint layer. This corrects the earlier assessment that only a generic insertion point existed.
+
+Verified in owpengram/owpengram-desktop-client@b26444574c74b32a8dc31e82e86289db0757577a:
+
+- Telegram/SourceFiles/owpengram/owpengram_servers.h/.cpp defines server records, built-in Official/Telegram endpoints, custom server persistence, server selection per account, RSA-key handling, and connection checks.
+- Owpengram::RestoreServerToConfig() restores the selected server into the MTProto DC options before the account's MTP instance is created.
+- Owpengram::RestoreServerToAccount() applies the endpoint to the live MTP instance, selects the main DC, and reinitializes the connection.
+- Single-server mode maps DC IDs 1..5 to the configured endpoint and locks DC options to prevent Telegram config discovery from replacing them. Custom multi-DC mode uses the supplied host and may discover additional DCs.
+- Main::Account::startMtp() calls both restore functions around MTP instance construction and keeps the existing auth-key/session persistence.
+- ApiWrap::requestContacts() sends MTPcontacts_GetContacts, processes returned users, and marks contacts loaded.
+- ApiWrap::requestDialogs()/requestMoreDialogs() sends MTPmessages_GetDialogs, processes users/chats, and applies dialogs to the existing data model. Pinned dialogs are loaded through MTPmessages_GetPinnedDialogs.
+- Main::Session already owns the existing ApiWrap, MTP::Instance, and Data::Session.
+
+## Revised status
+
+Desktop already has a server-selection/endpoint integration and native client-side contact/dialog loading paths. Therefore the next task is not to create a parallel adapter or duplicate these methods. It is to verify the exact OpenGram TL layer/schema compatibility and complete the remaining auth/current-user compatibility checks against a running OpenGram instance.
+
+Still not proven by this source inspection:
+
+- The generated TL schema in this exact Desktop pin matches the OpenGram server's supported layer and constructors.
+- Phone auth (auth.sendCode / auth.signIn / auth.signUp / password flow) succeeds against a deployed OpenGram server.
+- The self-user object and update stream are accepted by Desktop without schema/model mismatches.
+- Contacts, dialogs, pinned dialogs, and pagination pass end-to-end against the deployed server.
+- The selected OpenGram server is configured to provide every dependent service/storage/provider required for production behavior.
+
+Do not describe the feature as E2E-integrated until these checks pass. The most useful next implementation artifact is a compatibility test harness that runs the pinned Desktop client against the pinned OpenGram server, exercises login, self-user resolution, contacts and dialog pagination, and records the exact TL layer and RPC outcomes.
