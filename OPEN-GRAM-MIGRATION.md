@@ -4,9 +4,9 @@
 
 The supported target stack is:
 
-- Desktop: `vendor/owpengram-desktop-client` (OwpenGram Desktop, Telegram Desktop-derived client).
-- Messaging backend: `vendor/opengram-server` (OwpenGram Server, Go, MTProto layers 225–233).
-- The client and server are from the same OwpenGram project family and advertise overlapping MTProto layers. This is a much better compatibility target than the old C# OpenGram server at layer 216.
+- Desktop: `vendor/owpengram-desktop-client` (OpenGram Desktop, Telegram Desktop-derived client).
+- Messaging backend: `vendor/opengram-server` (OpenGram Server, Go, MTProto layers 225–233).
+- The client and server are from the same OpenGram project family and advertise overlapping MTProto layers. This is a much better compatibility target than the old C# OpenGram server at layer 216.
 - The previous C# server submodule and its build workflow have been removed from the active architecture.
 - The old Qt reconstruction and `gramsrv` code survive only inside `AstralGram-Reconstruction/source-bundle.tgz` as a historical migration input. They are not the target runtime and must not be used for production messaging.
 
@@ -33,8 +33,8 @@ The new OpenGram server workflow checks and builds the upstream Go server. The d
 ## Cutover tasks
 
 1. Extract `AstralGram-Reconstruction/source-bundle.tgz` into a temporary audit workspace; do not copy the old Gramsrv runtime into the new deployment.
-2. Inventory every `GramsrvClient`, REST, WebSocket, FastAPI and gramsrv reference. Map each user-facing feature to the matching MTProto RPC already supported by the OwpenGram client/server, or explicitly retire it.
-3. Remove the Qt demo from the production build and make the native OwpenGram desktop client the Windows application.
+2. Inventory every `GramsrvClient`, REST, WebSocket, FastAPI and gramsrv reference. Map each user-facing feature to the matching MTProto RPC already supported by the OpenGram client/server, or explicitly retire it.
+3. Remove the Qt demo from the production build and make the native OpenGram desktop client the Windows application.
 4. Configure and deploy the Go server using its setup wizard; configure PostgreSQL, Redis, storage, SMS delivery, TLS, domain, server identity and secrets.
 5. Add end-to-end tests for phone sign-in, private/group chats, media, Stars balance, gift purchase, gift transfer, resale, auctions, collectible username ownership, and TON Connect once implemented.
 6. Do not claim production-ready Telegram parity until the tests pass against a deployed server.
@@ -47,8 +47,8 @@ The new OpenGram server workflow checks and builds the upstream Go server. The d
 
 ## Source and licensing
 
-- OwpenGram Server: https://github.com/owpengram/owpengram-server (Apache-2.0, according to upstream README).
-- OwpenGram Desktop: https://github.com/owpengram/owpengram-desktop-client (GPL-3.0; preserve notices and corresponding-source obligations).
+- OpenGram Server: https://github.com/owpengram/owpengram-server (Apache-2.0, according to upstream README).
+- OpenGram Desktop: https://github.com/owpengram/owpengram-desktop-client (GPL-3.0; preserve notices and corresponding-source obligations).
 - Telegram Desktop is open source under GPL-3.0. Use only the published upstream source and comply with its license; do not use or claim access to Telegram's closed/private source code.
 - Keep this product clearly unofficial and do not imply Telegram affiliation.
 - Never commit SMS credentials, API secrets, database passwords, MTProto private keys, phone numbers, or wallet secrets.
