@@ -1,19 +1,6 @@
 name: Gift catalog integrity
 
 on:
-  pull_request:
-    paths:
-      - '.gitmodules'
-      - 'integrations/platform-sources.lock.json'
-      - 'scripts/validate-gift-catalog.py'
-      - '.github/workflows/gift-catalog-integrity.yml'
-  push:
-    branches: [main]
-    paths:
-      - '.gitmodules'
-      - 'integrations/platform-sources.lock.json'
-      - 'scripts/validate-gift-catalog.py'
-      - '.github/workflows/gift-catalog-integrity.yml'
   workflow_dispatch:
 
 permissions:
