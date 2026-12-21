@@ -4,3 +4,15 @@
 [submodule "vendor/opengram-server"]
 	path = vendor/opengram-server
 	url = https://github.com/owpengram/owpengram-server.git
+[submodule "vendor/telegram-ios"]
+	path = vendor/telegram-ios
+	url = https://github.com/TelegramMessenger/Telegram-iOS.git
+[submodule "vendor/telegram-web"]
+	path = vendor/telegram-web
+	url = https://github.com/morethanwords/tweb.git
+[submodule "vendor/telegram-gifts-assets"]
+	path = vendor/telegram-gifts-assets
+	url = https://github.com/ssamy2/TelegramGiftsAssests.git
+[submodule "vendor/ton-connect-sdk"]
+	path = vendor/ton-connect-sdk
+	url = https://github.com/ton-connect/sdk.git
