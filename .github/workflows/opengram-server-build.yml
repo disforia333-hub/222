@@ -35,6 +35,10 @@ jobs:
           go-version-file: vendor/opengram-server/go.mod
           cache-dependency-path: vendor/opengram-server/go.sum
 
+      - name: Compile official gift pack exporter
+        working-directory: vendor/opengram-server
+        run: go run ../../tools/official-gifts-export/main.go -h
+
       - name: Test OpenGram server
         working-directory: vendor/opengram-server
         run: go test ./...
