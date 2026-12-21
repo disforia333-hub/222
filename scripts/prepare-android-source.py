@@ -69,16 +69,15 @@ if (astralgramApiId != '0' && !(astralgramApiHash ==~ /(?i)[0-9a-f]{32}/)) {
 if (astralgramApiId == '0' && !astralgramApiHash.isEmpty()) {
     throw new GradleException('ASTRALGRAM_API_HASH cannot be set while ASTRALGRAM_API_ID is 0')
 }
-def astralgramApiHashEscaped = astralgramApiHash.replace('\\\\', '\\\\\\\\').replace('"', '\\\\"')
+def astralgramApiHashEscaped = astralgramApiHash
 
 """
         text = replace_once(text, "android {\n", declaration + "android {\n", "Android Gradle API configuration")
-        text = replace_once(
-            text,
-            "    defaultConfig {\n        minSdk 23",
-            '    defaultConfig {\n        buildConfigField "int", "ASTRALGRAM_API_ID", astralgramApiId\n        buildConfigField "String", "ASTRALGRAM_API_HASH", ""\${astralgramApiHashEscaped}""\n        minSdk 23',
-            "Android BuildConfig API credentials",
-        )
+        build_fields = """    defaultConfig {
+        buildConfigField "int", "ASTRALGRAM_API_ID", astralgramApiId
+        buildConfigField "String", "ASTRALGRAM_API_HASH", "\\"__API_HASH__\\""
+        minSdk 23""".replace("__API_HASH__", astralgramApiHashEscaped)
+        text = replace_once(text, "    defaultConfig {\n        minSdk 23", build_fields, "Android BuildConfig API credentials")
         return replace_once(text, "apply plugin: 'com.google.gms.google-services'\n", "// Firebase/FCM is disabled until AstralGram supplies its own google-services.json.\n", "Android library Firebase config")
 
     edit(root / "TMessagesProj/build.gradle", update_library, "Android API credential injection and Firebase isolation")
