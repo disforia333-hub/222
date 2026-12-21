@@ -103,6 +103,10 @@ def prepare(root: Path) -> Path:
     text = replace_once(text, "<string>telegram</string>", "<string>astralgram</string>", "iOS app URL scheme")
     text = replace_once(text, "<string>tg</string>\n", "", "Remove Telegram universal URL scheme")
     info.write_text(text, encoding="utf-8", newline="\n")
+    for localized in (root / "Telegram/Telegram-iOS").glob("*.lproj/InfoPlist.strings"):
+        localized_text = localized.read_text(encoding="utf-8")
+        localized_text = localized_text.replace('CFBundleDisplayName = "Telegram";', 'CFBundleDisplayName = "AstralGram";')
+        localized.write_text(localized_text, encoding="utf-8", newline="\n")
     print("prepared: iOS display name and AstralGram URL scheme")
     return config_path
 
