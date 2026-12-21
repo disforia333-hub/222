@@ -1,4 +1,4 @@
-name: OwpenGram Desktop Windows x64
+name: OpenGram Desktop Windows x64
 
 on:
   workflow_dispatch:
@@ -32,17 +32,17 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           $script = "vendor/owpengram-desktop-client/scripts/build-windows.ps1"
-          if (!(Test-Path $script)) { throw "OwpenGram Windows build script missing: $script" }
+          if (!(Test-Path $script)) { throw "OpenGram Windows build script missing: $script" }
           & powershell -NoProfile -ExecutionPolicy Bypass -File $script -Configuration Release -NoMonitor
-          if ($LASTEXITCODE -ne 0) { throw "OwpenGram desktop build failed: $LASTEXITCODE" }
+          if ($LASTEXITCODE -ne 0) { throw "OpenGram desktop build failed: $LASTEXITCODE" }
           $out = "vendor/owpengram-desktop-client/out/Release"
-          if (!(Test-Path "$out/OwpenGram.exe") -and !(Test-Path "$out/Telegram.exe")) {
-            throw "Build finished without an OwpenGram/Telegram executable."
+          if (!(Test-Path "$out/OpenGram.exe") -and !(Test-Path "$out/Telegram.exe")) {
+            throw "Build finished without an OpenGram/Telegram executable."
           }
 
       - uses: actions/upload-artifact@v4
         with:
-          name: OwpenGram-Windows-x64
+          name: OpenGram-Windows-x64
           path: vendor/owpengram-desktop-client/out/Release/**
           if-no-files-found: error
           retention-days: 14
