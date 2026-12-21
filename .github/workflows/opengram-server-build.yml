@@ -44,6 +44,10 @@ jobs:
         working-directory: vendor/opengram-server
         run: go test ./...
 
+      - name: Build official gift pack exporter
+        working-directory: vendor/opengram-server
+        run: go build -trimpath -ldflags="-s -w" -o ../../dist/official-gifts-export ../../tools/official-gifts-export/main.go
+
       - name: Build OpenGram server
         working-directory: vendor/opengram-server
         run: |
@@ -53,6 +57,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: OpenGram-server-linux-amd64
-          path: dist/owpengram-ctl
+          path: |
+            dist/owpengram-ctl
+            dist/official-gifts-export
           if-no-files-found: error
           retention-days: 14
