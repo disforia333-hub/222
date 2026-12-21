@@ -29,6 +29,10 @@ on:
       - 'tests/test_prepare_android_source.py'
       - '.github/workflows/platform-source-integrity.yml'
 
+concurrency:
+  group: platform-source-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
