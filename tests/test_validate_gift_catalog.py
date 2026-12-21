@@ -24,8 +24,10 @@ class GiftCatalogValidatorTests(unittest.TestCase):
                 "models": "../outside.json" if unsafe_model else "models/rose/prices.json"
             }],
             "unupgraded": [{
-                "full_name": "Bird", "short_name": "bird", "id": "100" if duplicate_id else "200"
-            }],
+                "full_name": "Bird", "short_name": "bird", "id": "200"
+            }] + ([{
+                "full_name": "Duplicate Bird", "short_name": "bird_copy", "id": "200"
+            }] if duplicate_id else []),
             "regular_gifts": []
         }
         (root / "Gifts_Details.json").write_text(json.dumps(catalog), encoding="utf-8")
