@@ -6,6 +6,8 @@ on:
       - '.gitmodules'
       - 'integrations/platform-sources.lock.json'
       - 'scripts/verify-platform-pins.py'
+      - 'scripts/validate-gift-catalog.py'
+      - 'tests/test_validate_gift_catalog.py'
       - '.github/workflows/platform-source-integrity.yml'
   push:
     branches: [main, integration/mobile-web-ton-gifts]
@@ -51,3 +53,14 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_*.py'
       - name: Validate gift IDs, model references and asset files
         run: python scripts/validate-gift-catalog.py vendor/telegram-gifts-assets
+      - name: Stage catalog display-name metadata for the exporter
+        run: |
+          mkdir -p dist
+          cp vendor/telegram-gifts-assets/Gifts_Details.json dist/Gifts_Details.json
+      - name: Upload gift catalog metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: AstralGram-gift-name-map
+          path: dist/Gifts_Details.json
+          if-no-files-found: error
+          retention-days: 7
