@@ -8,6 +8,7 @@ on:
       - 'scripts/verify-platform-pins.py'
       - 'scripts/validate-gift-catalog.py'
       - 'tests/test_validate_gift_catalog.py'
+      - 'tools/official-gifts-export/**'
       - '.github/workflows/platform-source-integrity.yml'
   push:
     branches: [main, integration/mobile-web-ton-gifts]
@@ -83,6 +84,9 @@ jobs:
         with:
           go-version-file: vendor/opengram-server/go.mod
           cache-dependency-path: vendor/opengram-server/go.sum
+      - name: Test official gift exporter
+        working-directory: vendor/opengram-server
+        run: go test ../../tools/official-gifts-export/main.go ../../tools/official-gifts-export/main_test.go
       - name: Build standalone official gift exporter
         working-directory: vendor/opengram-server
         run: |
