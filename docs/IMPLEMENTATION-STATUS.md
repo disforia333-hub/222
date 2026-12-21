@@ -33,7 +33,9 @@ This file is the delivery ledger. A source pin, compile check or mock is not cou
 
 ## Phase 4 — client applications
 
-- [ ] Create AstralGram Android application identity, server configuration adapter and clean debug build.
+- [x] Add an Android build-time identity adapter: AstralGram package/label, own API ID/hash injection, removal of Telegram-owned Maps/Firebase/OAuth credentials and upstream signing keystore.
+- [ ] Complete Android debug APK build and verify it installs on an emulator/device.
+- [ ] Add Android MTProto DC routing and authentication against the deployed OpenGram server.
 - [ ] Create AstralGram iOS target/configuration and simulator build.
 - [ ] Adapt Telegram Web K configuration and authentication to the OpenGram server.
 - [ ] Wire gift catalog, Stars, TON Connect, marketplace and push notifications into each client.
