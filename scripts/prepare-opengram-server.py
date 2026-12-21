@@ -442,6 +442,7 @@ def prepare(root: Path) -> None:
 
     provider_marker = "\tswitch cfg.PhoneCodeDeliveryProvider {\n\tcase \"development\", \"webhook\":\n\tdefault:\n\t\treturn fmt.Errorf(\"TELESRV_PHONE_CODE_DELIVERY_PROVIDER must be development or webhook\")\n\t}\n"
     provider_replacement = "\tswitch cfg.PhoneCodeDeliveryProvider {\n\tcase \"development\", \"webhook\", \"twilio\":\n\tdefault:\n\t\treturn fmt.Errorf(\"TELESRV_PHONE_CODE_DELIVERY_PROVIDER must be development, webhook or twilio\")\n\t}\n\tif cfg.PhoneCodeDeliveryProvider == \"twilio\" {\n\t\tif strings.TrimSpace(cfg.TwilioAccountSID) == \"\" || strings.TrimSpace(cfg.TwilioAuthToken) == \"\" {\n\t\t\treturn fmt.Errorf(\"TELESRV_TWILIO_ACCOUNT_SID and TELESRV_TWILIO_AUTH_TOKEN are required for Twilio SMS\")\n\t\t}\n\t\tif strings.TrimSpace(cfg.TwilioFrom) == \"\" && strings.TrimSpace(cfg.TwilioMessagingServiceSID) == \"\" {\n\t\t\treturn fmt.Errorf(\"TELESRV_TWILIO_FROM or TELESRV_TWILIO_MESSAGING_SERVICE_SID is required for Twilio SMS\")\n\t\t}\n\t\tif cfg.TwilioTimeout <= 0 {\n\t\t\treturn fmt.Errorf(\"TELESRV_TWILIO_TIMEOUT must be positive\")\n\t\t}\n\t}\n"
+    text = replace_once(text, provider_marker, provider_replacement, "Twilio provider validation")
     config_path.write_text(text, encoding="utf-8", newline="\n")
 
     main_path = root / "cmd/telesrv/main.go"
