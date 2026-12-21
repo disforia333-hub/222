@@ -5,6 +5,8 @@ on:
   push:
     paths:
       - ".gitmodules"
+      - "patches/opengram-server/**"
+      - "scripts/validate-gift-catalog.py"
       - "OPEN-GRAM-MIGRATION.md"
       - ".github/workflows/opengram-server-build.yml"
 
@@ -18,7 +20,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          submodules: recursive
+          submodules: false
+
+      - name: Fetch OpenGram server source only
+        run: git submodule update --init --depth 1 vendor/opengram-server
+
+      - name: Apply AstralGram gift-pack compatibility patch
+        run: |
+          git -C vendor/opengram-server apply ../../patches/opengram-server/giftpack-official-metadata.patch
+          git -C vendor/opengram-server diff --check
 
       - uses: actions/setup-go@v5
         with:
