@@ -1,0 +1,32 @@
+{
+  "source_file": "official-gifts.zip",
+  "source_status": "user-supplied snapshot; not committed to repository",
+  "archive_size_bytes": 318494198,
+  "archive_sha256": "4fadffb37a715a30136df9aa700c3e7fa459886e73ec9d325562131877c4886e",
+  "zip_entries_including_directories": 25088,
+  "file_count": 25084,
+  "catalog": {
+    "path": "official-gifts/catalog.tl",
+    "size_bytes": 70420,
+    "sha256": "7dc872adb9344ab9b6bc77a87e4f4a5275526a97acb102fd395b0668fcec15ae",
+    "gift_count": 149
+  },
+  "collectible_attributes": {
+    "upgrade_attribute_tl_files": 116,
+    "upgradeable_gifts": 116,
+    "attribute_count": 40332,
+    "models": 7467,
+    "patterns": 24605,
+    "backdrops": 8260
+  },
+  "assets": {
+    "tgs_documents": 8333,
+    "thumbnail_bin_files": 16633,
+    "missing_thumbnail_count": 1
+  },
+  "notes": [
+    "The archive is a Telegram gift catalog and media/attribute snapshot, not an NFT ownership ledger.",
+    "Presence of an upgrade attribute file does not establish on-chain custody or transfer support.",
+    "The single missing thumbnail is recorded; import validation must not treat it as a missing animation."
+  ]
+}
