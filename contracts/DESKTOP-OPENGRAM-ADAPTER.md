@@ -80,3 +80,22 @@ Still not proven by this source inspection:
 - The selected OpenGram server is configured to provide every dependent service/storage/provider required for production behavior.
 
 Do not describe the feature as E2E-integrated until these checks pass. The most useful next implementation artifact is a compatibility test harness that runs the pinned Desktop client against the pinned OpenGram server, exercises login, self-user resolution, contacts and dialog pagination, and records the exact TL layer and RPC outcomes.
+## Exact TL schema compatibility check (2026-12-22)
+
+Compared the pinned Desktop file:
+`owpengram/owpengram-desktop-client@b26444574c74b32a8dc31e82e86289db0757577a`
+`Telegram/SourceFiles/mtproto/scheme/api.tl`
+
+against the OpenGram server's pinned dependency:
+`owpengram/owpengram-server@98012cfc30c0e4b6a08f0fbe9378cb1d1f9282dd`
+`go.mod` requires `github.com/owpengram/owpengram-td v1.8.0`.
+
+The v1.8.0 schema manifest declares canonical layer 233, and its `_schema/layers/layer-233.tl` was compared with the Desktop `api.tl`. After trimming whitespace and excluding comments, both files contain 2,607 lines and their complete normalized line sets are identical (no Desktop-only or server-only definitions). The Desktop schema itself ends with `// LAYER 233`.
+
+**Conclusion:** exact TL schema compatibility at Layer 233 is confirmed for these pinned source revisions. No schema translation layer is needed for methods represented in this schema. This materially reduces the compatibility risk for auth, user, contacts, and dialogs.
+
+**Not established by schema equality:** live MTProto handshake, auth-key exchange, SMS delivery/provider setup, phone sign-in, session persistence/restart, response processing, update sequencing, database/storage readiness, or E2E contacts/dialog pagination. These still require a running configured OpenGram instance and integration tests.
+
+## Updated next step
+
+Proceed to runtime verification rather than schema conversion: start the pinned OpenGram server with its required database/storage and SMS provider configuration; point the pinned Desktop account at that endpoint; exercise send-code, sign-in/password branch, self-user, contacts, dialogs, pinned dialogs, pagination, logout, and restart/session restore. Record actual RPC outcomes and server logs. Do not mark E2E complete based on the source audit.
