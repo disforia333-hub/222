@@ -61,6 +61,17 @@ async def admin_panel(message: Message):
         await message.answer("<b>Панель управления ASTRALGRAM</b>", reply_markup=menu())
 
 
+@dp.message(Command("stock"))
+async def stock_command(message: Message):
+    if not await require_admin(message): return
+    rows = await db.list_assets()
+    summary = "\\n".join(
+        f"{CATEGORY_LABELS.get(r['category'], r['category'])}: {r['status']} — {r['amount']}"
+        for r in rows
+    )
+    await message.answer("<b>Остатки</b>\\n" + (summary if summary else "База пока пуста."))
+
+
 @dp.callback_query(F.data == "stock")
 async def stock_cb(call: CallbackQuery):
     if not await db.is_admin(call.from_user.id):
