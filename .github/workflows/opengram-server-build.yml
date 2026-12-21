@@ -7,6 +7,7 @@ on:
       - ".gitmodules"
       - "patches/opengram-server/**"
       - "scripts/validate-gift-catalog.py"
+      - "tools/official-gifts-export/**"
       - "OPEN-GRAM-MIGRATION.md"
       - ".github/workflows/opengram-server-build.yml"
 
