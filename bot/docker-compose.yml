@@ -1,0 +1,16 @@
+services:
+  astralgram-bot:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - astralgram_data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+volumes:
+  astralgram_data:
