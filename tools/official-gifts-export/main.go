@@ -170,6 +170,7 @@ type report struct {
 	SourceArchiveSHA256   string       `json:"source_archive_sha256"`
 	GiftsTotal            int          `json:"gifts_total"`
 	PacksCreated          int          `json:"packs_created"`
+	ActiveUpgradeSets     int          `json:"active_upgrade_sets"`
 	GiftsFailed           int          `json:"gifts_failed"`
 	AttributeReviewPacks  int          `json:"attribute_review_packs"`
 	AttributeReviewErrors int          `json:"attribute_review_errors"`
@@ -254,6 +255,7 @@ func run(officialZip, assetsDir, outDir string, unlimitedSupply int) error {
 		outcome.Patterns = 0
 		outcome.Backdrops = 0
 		if spec.Upgrade != nil {
+			result.ActiveUpgradeSets++
 			outcome.Models = len(spec.Upgrade.Models)
 			outcome.Patterns = len(spec.Upgrade.Patterns)
 			outcome.Backdrops = len(spec.Upgrade.Backdrops)
@@ -309,7 +311,7 @@ func run(officialZip, assetsDir, outDir string, unlimitedSupply int) error {
 	if err := os.WriteFile(filepath.Join(outDir, "report.json"), append(reportBytes, '\n'), 0o644); err != nil {
 		return fmt.Errorf("write report: %w", err)
 	}
-	fmt.Printf("Official gift export: %d gifts, %d packs, %d review-only attribute sets, %d failed\n", result.GiftsTotal, result.PacksCreated, result.AttributeReviewPacks, result.GiftsFailed)
+	fmt.Printf("Official gift export: %d gifts, %d packs, %d active upgrade sets, %d review-only attribute sets, %d failed\n", result.GiftsTotal, result.PacksCreated, result.ActiveUpgradeSets, result.AttributeReviewPacks, result.GiftsFailed)
 	fmt.Printf("Source metadata SHA-256: %s\n", sourceHash)
 	if result.GiftsFailed > 0 || result.AttributeReviewErrors > 0 {
 		return fmt.Errorf("%d gift packs failed and %d attribute reviews failed; see %s/report.json", result.GiftsFailed, result.AttributeReviewErrors, outDir)
