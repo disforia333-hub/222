@@ -220,21 +220,16 @@ func run(officialZip, assetsDir, outDir string, unlimitedSupply int) error {
 		return err
 	}
 
-	var catalog tg.PaymentsStarGifts
-	buf := &bin.Buffer{}
-	buf.ResetTo(catalogBytes)
-	if err := buf.Decode(&catalog); err != nil {
+	gifts, err := decodeCatalog(catalogBytes)
+	if err != nil {
 		return fmt.Errorf("decode catalog.tl: %w", err)
-	}
-	if buf.Len() != 0 {
-		return fmt.Errorf("catalog.tl has %d trailing bytes after TL decode", buf.Len())
 	}
 
 	if err := os.MkdirAll(outDir, 0o755); err != nil {
 		return fmt.Errorf("create output directory: %w", err)
 	}
-	result := report{SourceManifestSHA256: sourceHash, SourceArchiveSHA256: archiveHash, GiftsTotal: len(catalog.Gifts)}
-	for _, class := range catalog.Gifts {
+	result := report{SourceManifestSHA256: sourceHash, SourceArchiveSHA256: archiveHash, GiftsTotal: len(gifts)}
+	for _, class := range gifts {
 		gift, ok := class.(*tg.StarGift)
 		if !ok {
 			result.GiftsFailed++
@@ -564,6 +559,163 @@ func loadGiftNames(fileName string) (map[string]string, error) {
 		add(item.ID, firstNonEmpty(item.FullName, item.ShortName))
 	}
 	return names, nil
+}
+
+
+const chatLayer232TypeID uint32 = 0xd49f34c6
+
+// decodeCatalog reads the gifts vector with the pinned TL decoders and skips
+// chat constructor layer 232, which is newer than the ChatClass union in the
+// server's pinned owpengram-td module. Chat/user records are metadata only for
+// this export; they are not needed to build gift packs.
+func decodeCatalog(data []byte) ([]tg.StarGiftClass, error) {
+	buf := &bin.Buffer{}
+	buf.ResetTo(data)
+	if err := buf.ConsumeID(tg.PaymentsStarGiftsTypeID); err != nil {
+		return nil, fmt.Errorf("payments.starGifts constructor: %w", err)
+	}
+	if _, err := buf.Int(); err != nil { // catalog hash
+		return nil, fmt.Errorf("payments.starGifts hash: %w", err)
+	}
+	giftCount, err := buf.VectorHeader()
+	if err != nil {
+		return nil, fmt.Errorf("payments.starGifts gifts vector: %w", err)
+	}
+	gifts := make([]tg.StarGiftClass, 0, giftCount)
+	for i := 0; i < giftCount; i++ {
+		gift, err := tg.DecodeStarGift(buf)
+		if err != nil {
+			return nil, fmt.Errorf("gift[%d]: %w", i, err)
+		}
+		gifts = append(gifts, gift)
+	}
+	chatCount, err := buf.VectorHeader()
+	if err != nil {
+		return nil, fmt.Errorf("payments.starGifts chats vector: %w", err)
+	}
+	for i := 0; i < chatCount; i++ {
+		id, err := buf.PeekID()
+		if err != nil {
+			return nil, fmt.Errorf("chat[%d] constructor: %w", i, err)
+		}
+		if id == chatLayer232TypeID {
+			if err := skipChatLayer232(buf); err != nil {
+				return nil, fmt.Errorf("chat[%d] layer 232: %w", i, err)
+			}
+			continue
+		}
+		if _, err := tg.DecodeChat(buf); err != nil {
+			return nil, fmt.Errorf("chat[%d]: %w", i, err)
+		}
+	}
+	userCount, err := buf.VectorHeader()
+	if err != nil {
+		return nil, fmt.Errorf("payments.starGifts users vector: %w", err)
+	}
+	for i := 0; i < userCount; i++ {
+		if _, err := tg.DecodeUser(buf); err != nil {
+			return nil, fmt.Errorf("user[%d]: %w", i, err)
+		}
+	}
+	if buf.Len() != 0 {
+		return nil, fmt.Errorf("catalog.tl has %d trailing bytes", buf.Len())
+	}
+	return gifts, nil
+}
+
+func skipChatLayer232(buf *bin.Buffer) error {
+	if err := buf.ConsumeID(chatLayer232TypeID); err != nil {
+		return err
+	}
+	flags, err := buf.Uint32()
+	if err != nil {
+		return err
+	}
+	flags2, err := buf.Uint32()
+	if err != nil {
+		return err
+	}
+	if _, err := buf.Long(); err != nil { // id
+		return err
+	}
+	if flags&(1<<13) != 0 { // access_hash
+		if _, err := buf.Long(); err != nil { return err }
+	}
+	if _, err := buf.String(); err != nil { // title
+		return err
+	}
+	if flags&(1<<6) != 0 { // username
+		if _, err := buf.String(); err != nil { return err }
+	}
+	if _, err := tg.DecodeChatPhoto(buf); err != nil {
+		return err
+	}
+	if _, err := buf.Int(); err != nil { // date
+		return err
+	}
+	if flags&(1<<9) != 0 { // restriction_reason: Vector<RestrictionReason>
+		n, err := buf.VectorHeader()
+		if err != nil { return err }
+		for i := 0; i < n; i++ {
+			var value tg.RestrictionReason
+			if err := value.Decode(buf); err != nil { return err }
+		}
+	}
+	if flags&(1<<14) != 0 {
+		var value tg.ChatAdminRights
+		if err := value.Decode(buf); err != nil { return err }
+	}
+	if flags&(1<<15) != 0 {
+		var value tg.ChatBannedRights
+		if err := value.Decode(buf); err != nil { return err }
+	}
+	if flags&(1<<18) != 0 {
+		var value tg.ChatBannedRights
+		if err := value.Decode(buf); err != nil { return err }
+	}
+	if flags&(1<<17) != 0 { // participants_count
+		if _, err := buf.Int(); err != nil { return err }
+	}
+	if flags2&(1<<0) != 0 { // usernames: Vector<Username>
+		n, err := buf.VectorHeader()
+		if err != nil { return err }
+		for i := 0; i < n; i++ {
+			var value tg.Username
+			if err := value.Decode(buf); err != nil { return err }
+		}
+	}
+	if flags2&(1<<4) != 0 {
+		var value tg.RecentStory
+		if err := value.Decode(buf); err != nil { return err }
+	}
+	if flags2&(1<<7) != 0 {
+		if _, err := tg.DecodePeerColor(buf); err != nil { return err }
+	}
+	if flags2&(1<<8) != 0 {
+		if _, err := tg.DecodePeerColor(buf); err != nil { return err }
+	}
+	if flags2&(1<<9) != 0 {
+		if _, err := tg.DecodeEmojiStatus(buf); err != nil { return err }
+	}
+	if flags2&(1<<10) != 0 { // level
+		if _, err := buf.Int(); err != nil { return err }
+	}
+	if flags2&(1<<11) != 0 { // subscription_until_date
+		if _, err := buf.Int(); err != nil { return err }
+	}
+	if flags2&(1<<13) != 0 { // bot_verification_icon
+		if _, err := buf.Long(); err != nil { return err }
+	}
+	if flags2&(1<<14) != 0 { // send_paid_messages_stars
+		if _, err := buf.Long(); err != nil { return err }
+	}
+	if flags2&(1<<18) != 0 { // linked_monoforum_id
+		if _, err := buf.Long(); err != nil { return err }
+	}
+	if flags2&(1<<20) != 0 { // linked_community_id
+		if _, err := buf.Long(); err != nil { return err }
+	}
+	return nil
 }
 
 func fileSHA256(fileName string) (string, error) {
