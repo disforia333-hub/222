@@ -42,5 +42,8 @@ The output contains one ZIP per gift and a `report.json`.
   AstralGram compatibility patch applied by `opengram-server-build.yml`.
 - Packs are staging imports. Review the report and current catalog before
   uploading them to a production server.
-- Each pack is limited to 32 MiB and each TGS asset to 8 MiB, matching the
-  server's upload constraints.
+- Two catalog gifts in the supplied snapshot have attribute TL files but no positive
+  `upgrade_stars` value. Their attribute sets are emitted as separate review-only
+  archives, never as active upgrade packs.
+- Each importable pack is limited to 32 MiB and each TGS asset to 8 MiB, matching
+  the server's upload constraints.
