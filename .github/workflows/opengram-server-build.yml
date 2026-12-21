@@ -48,7 +48,7 @@ jobs:
         working-directory: vendor/opengram-server
         run: |
           go test ./internal/app/giftpack ./internal/app/stargifts ./internal/domain
-          go test ./internal/otpdelivery/twilio ./internal/config
+          go test ./internal/otpdelivery ./internal/otpdelivery/twilio
           go test ./cmd/telesrv
 
       - name: Run full OpenGram server suite (manual upstream baseline audit)
