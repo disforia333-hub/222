@@ -58,8 +58,8 @@ def prepare(root: Path) -> None:
     edit(root / "gradle.properties", update_props, "Android package/version and signing-secret cleanup")
 
     def update_library(text: str) -> str:
-        declaration = """def astralgramApiId = (project.findProperty('ASTRALGRAM_API_ID') ?: System.getenv('ASTRALGRAM_API_ID') ?: '0').toString()
-def astralgramApiHash = (project.findProperty('ASTRALGRAM_API_HASH') ?: System.getenv('ASTRALGRAM_API_HASH') ?: '').toString()
+        declaration = """def astralgramApiId = (System.getenv('ASTRALGRAM_API_ID') ?: project.findProperty('ASTRALGRAM_API_ID') ?: '0').toString()
+def astralgramApiHash = (System.getenv('ASTRALGRAM_API_HASH') ?: project.findProperty('ASTRALGRAM_API_HASH') ?: '').toString()
 if (!(astralgramApiId ==~ /[0-9]+/)) {
     throw new GradleException('ASTRALGRAM_API_ID must be a positive integer')
 }
