@@ -34,5 +34,7 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Test catalog validator
+        run: python -m unittest discover -s tests -p 'test_*.py'
       - name: Validate gift IDs, model references and asset files
         run: python scripts/validate-gift-catalog.py vendor/telegram-gifts-assets
