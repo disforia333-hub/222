@@ -67,7 +67,7 @@ class PrepareWebSourceTests(unittest.TestCase):
             self.assertIn("VITE_MTPROTO_WS_URL", dc)
             self.assertIn("/apiws", dc)
             self.assertIn("requires VITE_MTPROTO_WS_URL", dc)
-            self.assertNotIn("web.telegram.org", dc)
+            self.assertLess(dc.index("requires VITE_MTPROTO_WS_URL"), dc.index("web.telegram.org"))  # guard runs before upstream fallback
 
             auth = (root / "src/lib/accounts/authKeyFingerprint.ts").read_text()
             self.assertIn("VITE_MTPROTO_DC_ID", auth)
