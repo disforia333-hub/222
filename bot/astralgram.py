@@ -12,6 +12,10 @@ async def issue_asset(*, asset_id: int, category: str, asset_key: str, payload: 
     api_token = os.getenv("ASTRALGRAM_API_TOKEN", "")
     if not base_url or not api_token:
         raise AstralGramAPIError("AstralGram server API is not configured")
+    from urllib.parse import urlsplit
+    parsed = urlsplit(base_url)
+    if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:
+        raise AstralGramAPIError("ASTRALGRAM_API_URL must be a clean HTTPS URL without credentials, query, or fragment")
     url = f"{base_url}/internal/astralgram/v1/issue"
     headers = {
         "Authorization": f"Bearer {api_token}",
