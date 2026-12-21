@@ -55,7 +55,7 @@ def prepare(root: Path) -> None:
             text += "\n# Optional: set only in CI secrets or ~/.gradle/gradle.properties.\n"
             text += "ASTRALGRAM_API_ID=0\nASTRALGRAM_API_HASH=\n"
         return text
-    edit(root / "gradle.properties", update_props, "Android package/version and signing-secret cleanup")
+    edit(root / "gradle.properties", update_props, "Android package/version identity")
 
     def update_library(text: str) -> str:
         declaration = """def astralgramApiId = (System.getenv('ASTRALGRAM_API_ID') ?: project.findProperty('ASTRALGRAM_API_ID') ?: '0').toString()
