@@ -1,9 +1,11 @@
 # Official Telegram gift pack exporter
 
 This tool converts the supplied official-gifts ZIP snapshot into one portable
-OwpenGram/AstralGram gift-pack ZIP per regular gift. It decodes the TL catalog
-and each gift's upgrade-attribute TL file with the same pinned TL types used by
-OpenGram Server, copies the referenced TGS documents, and preserves:
+OwpenGram/AstralGram gift-pack ZIP per regular gift. It decodes the TL gift catalog and each gift's upgrade-attribute TL file with
+the same pinned TL types used by OpenGram Server. The catalog's chat/user vectors
+are metadata-only for this export; the exporter skips the newer layer-232 Chat
+constructor while continuing to decode every gift using the pinned generated
+TL types. It copies referenced TGS documents and preserves:
 
 - Stars prices, conversion values and limited-supply state;
 - sold-out state and remaining supply;
