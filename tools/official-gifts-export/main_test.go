@@ -10,6 +10,27 @@ import (
 	"github.com/owpengram/owpengram-td/tg"
 )
 
+
+func TestResolveGiftTitlePrefersCatalogNameForGenericTLTitle(t *testing.T) {
+	names := map[string]string{"123": "Gift 💝 #123"}
+	if got := resolveGiftTitle("Gift 123", true, 123, names); got != "Gift 💝 #123" {
+		t.Fatalf("resolveGiftTitle = %q, want catalog name", got)
+	}
+}
+
+func TestResolveGiftTitleKeepsSpecificTLTitle(t *testing.T) {
+	names := map[string]string{"123": "Different catalog label"}
+	if got := resolveGiftTitle("Rare Bird", true, 123, names); got != "Rare Bird" {
+		t.Fatalf("resolveGiftTitle = %q, want TL title", got)
+	}
+}
+
+func TestResolveGiftTitleFallsBackToID(t *testing.T) {
+	if got := resolveGiftTitle("", false, 123, nil); got != "Gift 123" {
+		t.Fatalf("resolveGiftTitle = %q, want Gift 123", got)
+	}
+}
+
 func TestRarityInfoPermille(t *testing.T) {
 	kind, permille, err := rarityInfo(&tg.StarGiftAttributeRarity{Permille: 375})
 	if err != nil {
