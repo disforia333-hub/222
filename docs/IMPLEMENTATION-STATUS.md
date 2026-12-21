@@ -49,4 +49,4 @@ This file is the delivery ledger. A source pin, compile check or mock is not cou
 
 ## Current CI caveat
 
-The patched gift-pack tests and exporter compilation are required gates. The complete upstream server test suite currently contains failures in unrelated account, bot, contacts, help, config, RPC and PostgreSQL tests; that full-suite audit is non-blocking so it does not prevent the focused gift-pack checks and server build from running. The failing tests remain visible in Actions logs and are not represented as passing.
+The patched gift-pack tests and exporter compilation are required gates. The complete upstream server test suite currently contains failures in unrelated account, bot, contacts, help, config, RPC and PostgreSQL tests; the full-suite audit is manual and non-blocking so it does not delay focused gift-pack checks or server builds. The failing tests remain visible in Actions logs and are not represented as passing.
