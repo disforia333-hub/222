@@ -53,6 +53,19 @@ class GiftCatalogValidatorTests(unittest.TestCase):
             self.assertEqual(result.returncode, 1)
             self.assertIn("duplicate gift ID", result.stdout)
 
+
+    def test_same_short_name_across_lifecycle_categories_is_allowed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.make_catalog(root)
+            path = root / "Gifts_Details.json"
+            catalog = json.loads(path.read_text(encoding="utf-8"))
+            catalog["unupgraded"][0]["short_name"] = "rose"
+            catalog["unupgraded"][0]["id"] = "300"
+            path.write_text(json.dumps(catalog), encoding="utf-8")
+            result = self.run_validator(root)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_unsafe_model_path_fails(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
