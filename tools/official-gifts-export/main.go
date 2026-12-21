@@ -317,17 +317,27 @@ func run(officialZip, assetsDir, outDir string, unlimitedSupply int) error {
 	return nil
 }
 
+func resolveGiftTitle(title string, hasTitle bool, giftID int64, names map[string]string) string {
+	id := strconv.FormatInt(giftID, 10)
+	title = strings.TrimSpace(title)
+	genericTitle := !hasTitle || title == "" || strings.EqualFold(title, "Gift "+id)
+	if genericTitle {
+		if catalogName := strings.TrimSpace(names[id]); catalogName != "" {
+			return catalogName
+		}
+	}
+	if title != "" {
+		return title
+	}
+	return "Gift " + id
+}
+
 func buildGiftPack(entries map[string]*zip.File, gift *tg.StarGift, names map[string]string, sourceHash, archiveHash string, unlimitedSupply int) (string, []byte, giftSpec, error) {
 	if gift.ID <= 0 || gift.Sticker == nil {
 		return "", nil, giftSpec{}, fmt.Errorf("gift %d has invalid ID or missing sticker document", gift.ID)
 	}
 	title, hasTitle := gift.GetTitle()
-	if !hasTitle || strings.TrimSpace(title) == "" {
-		title = names[strconv.FormatInt(gift.ID, 10)]
-	}
-	if strings.TrimSpace(title) == "" {
-		title = "Gift " + strconv.FormatInt(gift.ID, 10)
-	}
+	title = resolveGiftTitle(title, hasTitle, gift.ID, names)
 	baseDocID := gift.Sticker.GetID()
 	assets := make(map[string][]byte)
 	basePath, err := addDocumentAsset(entries, assets, baseDocID, "base")
