@@ -1,0 +1,8 @@
+# Pinned upstream source revisions
+# These are source references only. The gitlinks are pinned in the parent tree.
+# Android
+vendor/telegram-android https://github.com/TelegramMessenger/Telegram-Android 4a0740dc2a41e53bbb563eee9dafdcf3999bb8d7
+# iOS
+vendor/telegram-ios https://github.com/TelegramMessenger/Telegram-iOS 4334a025cfdfcbf10ed5d98d5f07914797e7c19f
+# Web Z
+vendor/telegram-web https://github.com/TelegramOrg/Telegram-web-z 96f6294763b298709e38d83ddd02874a89fff730
