@@ -31,6 +31,15 @@ jobs:
           OWPENGRAM_BUILD_MONITOR: "0"
         run: |
           $ErrorActionPreference = "Stop"
+          # wallet-engine pins serde 1.0.229, which crates.io has yanked.
+          # Match the upstream packaging workaround and use the compatible 1.0.228 release.
+          $prepare = "vendor/owpengram-desktop-client/Telegram/build/prepare/prepare.py"
+          $prepareText = Get-Content -Raw -Path $prepare
+          $walletPatch = "    git apply ../patches/wallet-engine.patch"
+          if (!$prepareText.Contains($walletPatch)) { throw "wallet-engine patch stage not found in prepare.py" }
+          $serdeFix = $walletPatch + "`n    sed -i 's/1.0.229/1.0.228/g' Cargo.toml crates/ton-connect-client/Cargo.toml crates/ton-connect-core/Cargo.toml"
+          $prepareText = $prepareText.Replace($walletPatch, $serdeFix)
+          Set-Content -Path $prepare -Value $prepareText -NoNewline -Encoding utf8
           $script = "vendor/owpengram-desktop-client/scripts/build-windows.ps1"
           if (!(Test-Path $script)) { throw "OpenGram Windows build script missing: $script" }
           & powershell -NoProfile -ExecutionPolicy Bypass -File $script -Configuration Release -NoMonitor
