@@ -16,3 +16,6 @@
 [submodule "vendor/ton-connect-sdk"]
 	path = vendor/ton-connect-sdk
 	url = https://github.com/ton-connect/sdk.git
+[submodule "vendor/telegram-android"]
+	path = vendor/telegram-android
+	url = https://github.com/TelegramMessenger/Telegram-Android.git
