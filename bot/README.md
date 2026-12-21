@@ -8,7 +8,7 @@
 - Владелец может добавлять/удалять администраторов командами `/addadmin ID` и `/deladmin ID`.
 - Категории: `nft_gift`, `nft_username`, `nft_number`, `stars`, `verification`, `ton`, `astralgram_premium`.
 - Добавление активов `/addasset CATEGORY ASSET_KEY JSON`.
-- Просмотр остатков `/stock` (кнопка панели) и свободных активов `/available`.
+- Просмотр остатков `/stock` (команда и кнопка панели) и свободных активов `/available`.
 - Выдача `/issue ASSET_ID ASTRALGRAM_USER_ID` с атомарным резервированием, журналом и idempotency key.
 - Сбой/неопределённый ответ не возвращает актив автоматически в доступный остаток — это защищает от двойной выдачи.
 - Docker, непривилегированный пользователь, read-only filesystem, TLS-проверка и секреты только из `.env`.
