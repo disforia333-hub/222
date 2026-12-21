@@ -235,6 +235,35 @@ func humanTTL(ttl time.Duration) string {
 }
 """
 
+
+TWILIO_CONFIG_TEST = """func TestLoadTwilioProviderConfiguration(t *testing.T) {
+    disableDefaultConfigFile(t)
+    t.Setenv("TELESRV_PHONE_CODE_DELIVERY_PROVIDER", "twilio")
+    t.Setenv("TELESRV_TWILIO_ACCOUNT_SID", "ACaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+    t.Setenv("TELESRV_TWILIO_AUTH_TOKEN", "test-token")
+    t.Setenv("TELESRV_TWILIO_FROM", "+15557654321")
+    cfg, err := Load()
+    if err != nil {
+        t.Fatalf("Load: %v", err)
+    }
+    if cfg.PhoneCodeDeliveryProvider != "twilio" || cfg.TwilioAccountSID == "" || cfg.TwilioAuthToken == "" || cfg.TwilioFrom == "" || cfg.TwilioTimeout <= 0 {
+        t.Fatalf("Twilio config not loaded: %+v", cfg)
+    }
+}
+
+func TestLoadTwilioProviderRequiresSenderIdentity(t *testing.T) {
+    disableDefaultConfigFile(t)
+    t.Setenv("TELESRV_PHONE_CODE_DELIVERY_PROVIDER", "twilio")
+    t.Setenv("TELESRV_TWILIO_ACCOUNT_SID", "ACaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+    t.Setenv("TELESRV_TWILIO_AUTH_TOKEN", "test-token")
+    t.Setenv("TELESRV_TWILIO_FROM", "")
+    t.Setenv("TELESRV_TWILIO_MESSAGING_SERVICE_SID", "")
+    if _, err := Load(); err == nil {
+        t.Fatal("Twilio provider without From or Messaging Service SID was accepted")
+    }
+}
+"""
+
 TWILIO_TEST = """package twilio
 
 import (
@@ -427,6 +456,10 @@ def prepare(root: Path) -> None:
 
     write_source(root / "internal/otpdelivery/twilio/sender.go", TWILIO_SOURCE)
     write_source(root / "internal/otpdelivery/twilio/sender_test.go", TWILIO_TEST)
+    config_tests = root / "internal/config/config_test.go"
+    config_test_text = config_tests.read_text(encoding="utf-8")
+    if "TestLoadTwilioProviderConfiguration" not in config_test_text:
+        config_tests.write_text(config_test_text + "\\n" + TWILIO_CONFIG_TEST, encoding="utf-8", newline="\\n")
 
     docs = root / "docs/otp-delivery.md"
     if docs.is_file():
