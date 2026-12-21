@@ -65,6 +65,20 @@ The Android build workflow is the first platform compile gate; a successful APK
 does not yet prove MTProto routing, phone OTP, push, media, calls, Stars or gift
 flows against a deployed OpenGram server. Those remain explicit acceptance work.
 
+## iOS adapter status
+
+The pinned Telegram iOS source now has a preparation script at
+`scripts/prepare-ios-source.py`. It generates a private AstralGram development
+configuration, changes the app display name and URL scheme, and overrides
+protocol DC IDs 1–5 with the configured OpenGram TCP address. The default
+`0.0.0.0:2398` endpoint is intentionally fail-closed; a real numeric server IP
+must be supplied for staging login. Build and Apple signing requirements are in
+`docs/IOS-BUILD.md`.
+
+The simulator build is a compile gate only. APNs, Apple signing, in-app
+purchases, iCloud, and device distribution still require AstralGram-owned
+Apple developer capabilities and secrets.
+
 ## Web K adapter status
 
 The pinned Web K source now has a build-time adapter at
