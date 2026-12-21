@@ -8,6 +8,7 @@ on:
       - 'scripts/verify-platform-pins.py'
       - 'scripts/validate-gift-catalog.py'
       - 'tests/test_validate_gift_catalog.py'
+      - 'tests/test_prepare_android_source.py'
       - 'tools/official-gifts-export/**'
       - 'scripts/prepare-android-source.py'
       - '.github/workflows/platform-source-integrity.yml'
@@ -20,6 +21,8 @@ on:
       - 'scripts/validate-gift-catalog.py'
       - 'tests/test_validate_gift_catalog.py'
       - 'tools/official-gifts-export/**'
+      - 'scripts/prepare-android-source.py'
+      - 'tests/test_prepare_android_source.py'
       - '.github/workflows/platform-source-integrity.yml'
 
 permissions:
