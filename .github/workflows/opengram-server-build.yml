@@ -44,7 +44,8 @@ jobs:
         working-directory: vendor/opengram-server
         run: go test ./internal/app/giftpack ./internal/app/stargifts ./internal/domain
 
-      - name: Run full OpenGram server suite (upstream baseline audit)
+      - name: Run full OpenGram server suite (manual upstream baseline audit)
+        if: github.event_name == 'workflow_dispatch'
         working-directory: vendor/opengram-server
         run: go test ./...
         continue-on-error: true
