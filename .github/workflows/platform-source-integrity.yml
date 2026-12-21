@@ -66,3 +66,32 @@ jobs:
           path: dist/Gifts_Details.json
           if-no-files-found: error
           retention-days: 7
+
+  build-official-gift-exporter:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository metadata
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+      - name: Fetch pinned OpenGram server TL module
+        run: git submodule update --init --depth 1 vendor/opengram-server
+      - name: Apply AstralGram gift-pack compatibility patch
+        run: git -C vendor/opengram-server apply --recount ../../patches/opengram-server/giftpack-official-metadata.patch
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: vendor/opengram-server/go.mod
+          cache-dependency-path: vendor/opengram-server/go.sum
+      - name: Build standalone official gift exporter
+        working-directory: vendor/opengram-server
+        run: |
+          mkdir -p ../../dist
+          go build -trimpath -ldflags="-s -w" -o ../../dist/official-gifts-export ../../tools/official-gifts-export/main.go
+      - name: Upload exporter binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: AstralGram-official-gift-exporter-linux-amd64
+          path: dist/official-gifts-export
+          if-no-files-found: error
+          retention-days: 7
