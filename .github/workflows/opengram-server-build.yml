@@ -32,7 +32,7 @@ jobs:
           git -C vendor/opengram-server apply --recount ../../patches/opengram-server/giftpack-official-metadata.patch
           python3 scripts/prepare-opengram-server.py vendor/opengram-server
           cd vendor/opengram-server
-          gofmt -w internal/config/config.go cmd/telesrv/main.go internal/otpdelivery/twilio/sender.go internal/otpdelivery/twilio/sender_test.go
+          gofmt -w internal/config/config.go internal/config/config_test.go cmd/telesrv/main.go internal/otpdelivery/twilio/sender.go internal/otpdelivery/twilio/sender_test.go
           git diff --check
 
       - uses: actions/setup-go@v5
