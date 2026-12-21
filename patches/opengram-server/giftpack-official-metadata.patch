@@ -164,3 +164,60 @@ diff --git a/internal/app/giftpack/import.go b/internal/app/giftpack/import.go
 @@ -293,7 +323,7 @@ func buildBackdrops(giftTitle string, specs []BackdropSpec) ([]domain.StarGiftCollectibleAttribute, error) {
 -			BackdropID:     i + 1,
 +			BackdropID:     backdropID,
+
+diff --git a/internal/app/giftpack/manifest_test.go b/internal/app/giftpack/manifest_test.go
+--- a/internal/app/giftpack/manifest_test.go
++++ b/internal/app/giftpack/manifest_test.go
+@@ -64,3 +64,34 @@ func TestParseManifestAcceptsWellFormedManifest(t *testing.T) {
+ 	if m.Gifts[1].Upgrade == nil || len(m.Gifts[1].Upgrade.Models) != 2 {
+ 		t.Fatalf("gifts[1].upgrade = %+v, want 2 models", m.Gifts[1].Upgrade)
+ 	}
+ }
++
++func TestParseManifestPreservesOfficialGiftMetadata(t *testing.T) {
++	data := []byte(`{
++		"pack_name":"Official source",
++		"gifts":[{
++			"title":"Gift",
++			"stars":50,
++			"convert_stars":40,
++			"base_animation":"base.tgs",
++			"limited":true,
++			"availability_total":10,
++			"availability_remains":0,
++			"sold_out":true,
++			"upgrade_variants":120,
++			"official_gift_id":"123",
++			"source_manifest_sha256":"0000000000000000000000000000000000000000000000000000000000000000",
++			"official_source_json":{"gift_id":"123"},
++			"background":{"center_color":1,"edge_color":2,"text_color":3},
++			"upgrade":{
++				"upgrade_stars":25,
++				"supply_total":10,
++				"slug_prefix":"official-123",
++				"models":[{"name":"M1","animation":"m1.tgs","permille":500,"official_document_id":"456"}],
++				"patterns":[{"name":"P1","animation":"p1.tgs","permille":500}],
++				"backdrops":[{"name":"B1","backdrop_id":77,"center":"#000001","edge":"#000002","pattern":"#000003","text":"#000004","permille":500}]
++			}
++		}]
++	}`)
++	m, err := ParseManifest(data)
++	if err != nil {
++		t.Fatalf("ParseManifest: %v", err)
++	}
++	g := m.Gifts[0]
++	if g.OfficialGiftID != 123 || g.SourceManifestSHA256 == "" || !g.SoldOut || g.AvailabilityRemains != 0 || g.UpgradeVariants != 120 {
++		t.Fatalf("official gift fields were not preserved: %+v", g)
++	}
++	if g.Background == nil || g.Background.CenterColor != 1 || g.Upgrade == nil ||
++		g.Upgrade.Models[0].OfficialDocumentID != 456 || g.Upgrade.Backdrops[0].BackdropID != 77 {
++		t.Fatalf("official attributes/background were not preserved: %+v", g)
++	}
++}
++
++func TestParseManifestRejectsInvalidOfficialProvenance(t *testing.T) {
++	data := []byte(`{"pack_name":"P","gifts":[{"title":"A","stars":1,"base_animation":"a.tgs","official_gift_id":"123","source_manifest_sha256":"bad","official_source_json":{"gift_id":"123"}}]}`)
++	if _, err := ParseManifest(data); err == nil {
++		t.Fatal("invalid source manifest hash was accepted")
++	}
++}
