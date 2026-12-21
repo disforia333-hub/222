@@ -459,7 +459,7 @@ def prepare(root: Path) -> None:
     config_tests = root / "internal/config/config_test.go"
     config_test_text = config_tests.read_text(encoding="utf-8")
     if "TestLoadTwilioProviderConfiguration" not in config_test_text:
-        config_tests.write_text(config_test_text + "\\n" + TWILIO_CONFIG_TEST, encoding="utf-8", newline="\\n")
+        config_tests.write_text(config_test_text + "\n" + TWILIO_CONFIG_TEST, encoding="utf-8", newline="\n")
 
     docs = root / "docs/otp-delivery.md"
     if docs.is_file():
