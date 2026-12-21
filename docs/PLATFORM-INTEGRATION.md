@@ -50,6 +50,20 @@ A platform is not considered integrated until:
 - SMS provider, APNs/FCM credentials, domain/TLS, PostgreSQL, Redis and object storage require deployment configuration.
 - Full NFT custody/transfer and collectible phone-number marketplace remain unverified until implemented and tested.
 
+## Android adapter status
+
+The pinned Android source now has a deterministic build-time preparation script:
+`scripts/prepare-android-source.py`. It changes the application ID and app label
+to AstralGram, injects operator-owned API credentials from environment/Gradle
+properties, disables Telegram-owned Google/Firebase/Maps credentials, and
+removes use of the upstream checked-in signing keystore. See
+`docs/ANDROID-BUILD.md` for the local build command and required configuration.
+
+A compile-only build can use API ID `0` and an empty hash, but it cannot log in.
+The Android build workflow is the first platform compile gate; a successful APK
+does not yet prove MTProto routing, phone OTP, push, media, calls, Stars or gift
+flows against a deployed OpenGram server. Those remain explicit acceptance work.
+
 ## Automated source-integrity check
 
 The `Platform source integrity` workflow checks that every source entry in `integrations/platform-sources.lock.json` matches both the Git submodule gitlink commit and its `.gitmodules` URL. It deliberately does not clone the very large upstream repositories. This protects reproducibility, but does not replace platform builds or runtime tests.
