@@ -74,7 +74,10 @@ export const BASE_DC_ID = (configuredDcId >= 1 && configuredDcId <= 5 ? configur
     index = root / "index.html"
     def update_index(text: str) -> str:
         text = replace_once(text, "Please update your browser, or use the Telegram app.", "Please update your browser to use AstralGram.", "Unsupported browser message")
-        return replace_once(text, '<a href="https://telegram.org/apps">Get the Telegram app</a>', '<a href="/">Return to AstralGram</a>', "Unsupported browser link")
+        link = '<a href="https://telegram.org/apps">Get the Telegram app</a>'
+        if link not in text:
+            raise RuntimeError("Unsupported browser link: Telegram app link not found")
+        return text.replace(link, '<a href="/">Return to AstralGram</a>')
     edit(index, update_index, "Web unsupported-browser branding")
 
     env = root / ".env.local"
