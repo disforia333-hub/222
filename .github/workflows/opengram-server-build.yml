@@ -28,7 +28,7 @@ jobs:
 
       - name: Apply AstralGram gift-pack compatibility patch
         run: |
-          git -C vendor/opengram-server apply ../../patches/opengram-server/giftpack-official-metadata.patch
+          git -C vendor/opengram-server apply --recount ../../patches/opengram-server/giftpack-official-metadata.patch
           git -C vendor/opengram-server diff --check
 
       - uses: actions/setup-go@v5
