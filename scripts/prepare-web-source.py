@@ -37,11 +37,12 @@ def prepare(root: Path) -> None:
     dc = root / "src/lib/mtproto/dcConfigurator.ts"
     def update_dc(text: str) -> str:
         insertion = """  const customBase = import.meta.env.VITE_MTPROTO_WS_URL;
-  if(customBase) {
-    // OpenGram is one physical DC and intentionally aliases Telegram DC IDs 1..5.
-    // Upload/download/client transports share its /apiws endpoint on the same origin.
-    return customBase.replace(/\\/+$/, '') + '/' + path;
+  if(!customBase || !/^wss?:\\/\\//i.test(customBase)) {
+    throw new Error('AstralGram requires VITE_MTPROTO_WS_URL (ws:// or wss://) for the OpenGram server.');
   }
+  // OpenGram is one physical DC and intentionally aliases Telegram DC IDs 1..5.
+  // Upload/download/client transports share its /apiws endpoint on the same origin.
+  return customBase.replace(/\\/+$/, '') + '/' + path;
 """
         marker = "  const path = connectionType !== 'client' ? 'apiws' + TEST_SUFFIX + (premium ? PREMIUM_SUFFIX : '') : ('apiws' + TEST_SUFFIX);\n  const chosenServer = "
         return replace_once(text, marker, marker.replace("  const chosenServer = ", insertion + "  const chosenServer = "), "OpenGram WebSocket endpoint")
