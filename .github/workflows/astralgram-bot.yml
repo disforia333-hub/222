@@ -1,0 +1,25 @@
+name: ASTRALGRAM Bot
+on:
+  push:
+    branches: [main, feature/astralgram-issue-bot]
+    paths:
+      - 'bot/**'
+      - '.github/workflows/astralgram-bot.yml'
+  pull_request:
+    paths:
+      - 'bot/**'
+      - '.github/workflows/astralgram-bot.yml'
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: pip install -r bot/requirements.txt
+      - name: Compile Python files
+        run: python -m compileall -q bot
+      - name: Build container
+        run: docker build -t astralgram-bot:ci bot
