@@ -170,6 +170,8 @@ type report struct {
 	GiftsTotal            int          `json:"gifts_total"`
 	PacksCreated          int          `json:"packs_created"`
 	GiftsFailed           int          `json:"gifts_failed"`
+	AttributeReviewPacks  int          `json:"attribute_review_packs"`
+	AttributeReviewErrors int          `json:"attribute_review_errors"`
 	Results               []giftResult `json:"results"`
 }
 
@@ -306,7 +308,7 @@ func run(officialZip, assetsDir, outDir string, unlimitedSupply int) error {
 	if err := os.WriteFile(filepath.Join(outDir, "report.json"), append(reportBytes, '\n'), 0o644); err != nil {
 		return fmt.Errorf("write report: %w", err)
 	}
-	fmt.Printf("Official gift export: %d gifts, %d packs, %d failed\n", result.GiftsTotal, result.PacksCreated, result.GiftsFailed)
+	fmt.Printf("Official gift export: %d gifts, %d packs, %d review-only attribute sets, %d failed\n", result.GiftsTotal, result.PacksCreated, result.AttributeReviewPacks, result.GiftsFailed)
 	fmt.Printf("Source metadata SHA-256: %s\n", sourceHash)
 	if result.GiftsFailed > 0 || result.AttributeReviewErrors > 0 {
 		return fmt.Errorf("%d gift packs failed and %d attribute reviews failed; see %s/report.json", result.GiftsFailed, result.AttributeReviewErrors, outDir)
@@ -499,7 +501,7 @@ func buildAttributeReview(entries map[string]*zip.File, gift *tg.StarGift, title
 	if err != nil {
 		return "", nil, counts, fmt.Errorf("marshal review metadata: %w", err)
 	}
-	assets["review.json"] = append(data, '\\n')
+	assets["review.json"] = append(data, '\n')
 	bundle, err := deterministicZip(assets)
 	if err != nil {
 		return "", nil, counts, err
