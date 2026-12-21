@@ -97,7 +97,8 @@ if (astralgramApiId == '0' && !astralgramApiHash.isEmpty()) {
     def update_build_vars(text: str) -> str:
         text = replace_once(text, "public static int APP_ID = 4;", "public static int APP_ID = BuildConfig.ASTRALGRAM_API_ID;", "Android API ID")
         text = replace_once(text, 'public static String APP_HASH = "014b35b6184100b085b0d0572f9b5103";', "public static String APP_HASH = BuildConfig.ASTRALGRAM_API_HASH;", "Android API hash")
-        text = replace_once(text, "public static String APP_HASH = BuildConfig.ASTRALGRAM_API_HASH;", "public static String APP_HASH = BuildConfig.ASTRALGRAM_API_HASH;\\n    public static String ASTRALGRAM_SERVER_IP = BuildConfig.ASTRALGRAM_SERVER_IP;\n    public static int ASTRALGRAM_SERVER_PORT = BuildConfig.ASTRALGRAM_SERVER_PORT;", "Android OpenGram server configuration")
+        server_fields = "public static String APP_HASH = BuildConfig.ASTRALGRAM_API_HASH;" + "\n    public static String ASTRALGRAM_SERVER_IP = BuildConfig.ASTRALGRAM_SERVER_IP;" + "\n    public static int ASTRALGRAM_SERVER_PORT = BuildConfig.ASTRALGRAM_SERVER_PORT;"
+        text = replace_once(text, "public static String APP_HASH = BuildConfig.ASTRALGRAM_API_HASH;", server_fields, "Android OpenGram server configuration")
         text = re.sub(r'public static String SAFETYNET_KEY = "[^"]*";', 'public static String SAFETYNET_KEY = "";', text, count=1)
         text = re.sub(r'public static String PLAYSTORE_APP_URL = "[^"]*";', 'public static String PLAYSTORE_APP_URL = "";', text, count=1)
         text = re.sub(r'public static String GOOGLE_AUTH_CLIENT_ID = "[^"]*";', 'public static String GOOGLE_AUTH_CLIENT_ID = "";', text, count=1)
@@ -109,8 +110,8 @@ if (astralgramApiId == '0' && !astralgramApiHash.isEmpty()) {
     def update_connections(text: str) -> str:
         marker = "        native_init(currentAccount, version, layer, apiId, deviceModel, systemVersion, appVersion, langCode, systemLangCode, configPath, logPath, regId, cFingerprint, installer, packageId, timezoneOffset, userId, userPremium, enablePushConnection, ApplicationLoader.isNetworkOnline(), ApplicationLoader.getCurrentNetworkType(), SharedConfig.measureDevicePerformanceClass());\n        checkConnection();"
         replacement = marker.replace(
-            "\\n        checkConnection();",
-            "\\n        for (int dcId = 1; dcId <= 5; dcId++) {\\n            native_applyDatacenterAddress(currentAccount, dcId, BuildVars.ASTRALGRAM_SERVER_IP, BuildVars.ASTRALGRAM_SERVER_PORT);\\n        }\\n        checkConnection();",
+            "\n        checkConnection();",
+            "\n        for (int dcId = 1; dcId <= 5; dcId++) {\n            native_applyDatacenterAddress(currentAccount, dcId, BuildVars.ASTRALGRAM_SERVER_IP, BuildVars.ASTRALGRAM_SERVER_PORT);\n        }\n        checkConnection();",
         )
         return replace_once(text, marker, replacement, "Android OpenGram DC routing")
 
