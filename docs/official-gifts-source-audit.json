@@ -13,11 +13,12 @@
   },
   "collectible_attributes": {
     "upgrade_attribute_tl_files": 116,
-    "upgradeable_gifts": 116,
+    "upgradeable_gifts": 114,
     "attribute_count": 40332,
     "models": 7467,
     "patterns": 24605,
-    "backdrops": 8260
+    "backdrops": 8260,
+    "attribute_sets_without_positive_upgrade_stars": 2
   },
   "assets": {
     "tgs_documents": 8333,
@@ -27,6 +28,7 @@
   "notes": [
     "The archive is a Telegram gift catalog and media/attribute snapshot, not an NFT ownership ledger.",
     "Presence of an upgrade attribute file does not establish on-chain custody or transfer support.",
-    "The single missing thumbnail is recorded; import validation must not treat it as a missing animation."
+    "The single missing thumbnail is recorded; import validation must not treat it as a missing animation.",
+    "The TL-based export found 114 catalog gifts with a positive upgrade_stars value; two additional attribute TL files are retained as review-only because the catalog snapshot does not enable upgrades for those gifts."
   ]
 }
