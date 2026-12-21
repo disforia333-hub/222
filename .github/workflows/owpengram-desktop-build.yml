@@ -36,8 +36,8 @@ jobs:
           & powershell -NoProfile -ExecutionPolicy Bypass -File $script -Configuration Release -NoMonitor
           if ($LASTEXITCODE -ne 0) { throw "OpenGram desktop build failed: $LASTEXITCODE" }
           $out = "vendor/owpengram-desktop-client/out/Release"
-          if (!(Test-Path "$out/OpenGram.exe") -and !(Test-Path "$out/Telegram.exe")) {
-            throw "Build finished without an OpenGram/Telegram executable."
+          if (!(Test-Path "$out/OpenGram.exe") -and !(Test-Path "$out/OwpenGram.exe") -and !(Test-Path "$out/Telegram.exe")) {
+            throw "Build finished without an OpenGram executable (accepted upstream filenames: OwpenGram.exe or Telegram.exe)."
           }
 
       - uses: actions/upload-artifact@v4
