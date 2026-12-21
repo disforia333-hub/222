@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "project": "AstralGram",
+  "integration_policy": "upstream-sources-are-pinned-and-adapted-behind-AstralGram-owned-interfaces",
+  "sources": {
+    "android": {
+      "repository": "https://github.com/DrKLO/Telegram",
+      "ref": "master",
+      "commit": null,
+      "status": "source-identified; exact upstream ref must be resolved before adding a gitlink",
+      "target": "platforms/android"
+    },
+    "ios": {
+      "repository": "https://github.com/TelegramMessenger/Telegram-iOS",
+      "ref": "master",
+      "commit": "4334a025cfdfcbf10ed5d98d5f07914797e7c19f",
+      "status": "upstream revision pinned; AstralGram adapter not yet implemented",
+      "target": "platforms/ios"
+    },
+    "web": {
+      "repository": "https://github.com/morethanwords/tweb",
+      "ref": "master",
+      "commit": "e37907d1a27e39f07743571e68fbf13aa803f7c7",
+      "status": "upstream revision pinned; AstralGram adapter not yet implemented",
+      "target": "platforms/web"
+    },
+    "gifts_catalog": {
+      "repository": "https://github.com/ssamy2/TelegramGiftsAssests",
+      "ref": "main",
+      "commit": "af66c9bed144e581241bc95635b42eb86f108fd2",
+      "status": "upstream revision pinned; catalog validation and merge required",
+      "target": "assets/gifts-upstream"
+    },
+    "ton_connect": {
+      "repository": "https://github.com/ton-connect/sdk",
+      "ref": "main",
+      "commit": "1a9f48703402ce6e35af0b5097dac916664b7408",
+      "status": "upstream revision pinned; secure server-side proof/session integration required",
+      "target": "integrations/ton-connect"
+    }
+  },
+  "security": {
+    "secrets_in_repository": false,
+    "wallet_private_keys_in_client": false,
+    "sms_credentials_in_repository": false,
+    "ton_proof_must_be_verified_server_side": true
+  },
+  "acceptance": {
+    "shared_account_sessions": "requires deployed OpenGram server integration tests",
+    "mobile_push": "requires APNs and FCM credentials plus server delivery",
+    "payments_and_gifts": "requires idempotency, ownership, refund and settlement tests",
+    "on_chain_nft_transfer": "requires chain transaction verification; local ledger is insufficient"
+  }
+}
