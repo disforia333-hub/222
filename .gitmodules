@@ -4,3 +4,12 @@
 [submodule "vendor/opengram-server"]
 	path = vendor/opengram-server
 	url = https://github.com/owpengram/owpengram-server.git
+[submodule "vendor/telegram-android"]
+	path = vendor/telegram-android
+	url = https://github.com/TelegramMessenger/Telegram-Android.git
+[submodule "vendor/telegram-ios"]
+	path = vendor/telegram-ios
+	url = https://github.com/TelegramMessenger/Telegram-iOS.git
+[submodule "vendor/telegram-web"]
+	path = vendor/telegram-web
+	url = https://github.com/TelegramOrg/Telegram-web-z.git
