@@ -437,6 +437,25 @@ func TestTwilioSenderRejectsInvalidConfiguration(t *testing.T) {
 }
 """
 
+WALLET_AUTH_TESTS = """func TestParseWebAppSessionRejectsMissingAuthDate(t *testing.T) {
+	values := url.Values{}
+	values.Set("user", `{"id":1780243210,"first_name":"Alice"}`)
+	if _, err := parseWebAppSession(values.Encode(), "", time.Hour); err == nil {
+		t.Fatal("missing auth_date accepted")
+	}
+}
+
+func TestParseWebAppSessionRejectsFutureAuthDate(t *testing.T) {
+	values := url.Values{}
+	values.Set("auth_date", strconv.FormatInt(time.Now().Add(2*time.Minute).Unix(), 10))
+	values.Set("user", `{"id":1780243210,"first_name":"Alice"}`)
+	if _, err := parseWebAppSession(values.Encode(), "", time.Hour); err == nil {
+		t.Fatal("future auth_date accepted")
+	}
+}
+"""
+
+
 def prepare(root: Path) -> None:
     config_path = root / "internal/config/config.go"
     text = config_path.read_text(encoding="utf-8")
@@ -469,6 +488,47 @@ def prepare(root: Path) -> None:
     config_test_text = config_tests.read_text(encoding="utf-8")
     if "TestLoadTwilioProviderConfiguration" not in config_test_text:
         config_tests.write_text(config_test_text + "\n" + TWILIO_CONFIG_TEST, encoding="utf-8", newline="\n")
+
+    # Telegram Mini App init data must contain a recent, non-future auth_date.
+    wallet_main = root / "cmd/walletminiapp/main.go"
+    wallet_text = wallet_main.read_text(encoding="utf-8")
+    auth_date_old = '''\tvar authDate int64
+\tif rawDate := values.Get("auth_date"); rawDate != "" {
+\t\tauthDate, err = strconv.ParseInt(rawDate, 10, 64)
+\t\tif err != nil || authDate <= 0 {
+\t\t\treturn webAppSession{}, errors.New("auth_date invalid")
+\t\t}
+\t\tif maxAge > 0 && time.Since(time.Unix(authDate, 0)) > maxAge {
+\t\t\treturn webAppSession{}, errors.New("auth_date expired")
+\t\t}
+\t}
+'''
+    auth_date_new = '''\trawDate := values.Get("auth_date")
+\tif rawDate == "" {
+\t\treturn webAppSession{}, errors.New("auth_date missing")
+\t}
+\tvar authDate int64
+\tauthDate, err = strconv.ParseInt(rawDate, 10, 64)
+\tif err != nil || authDate <= 0 {
+\t\treturn webAppSession{}, errors.New("auth_date invalid")
+\t}
+\tissuedAt := time.Unix(authDate, 0)
+\tnow := time.Now()
+\tif issuedAt.After(now.Add(30 * time.Second)) {
+\t\treturn webAppSession{}, errors.New("auth_date is in the future")
+\t}
+\tif maxAge > 0 && now.Sub(issuedAt) > maxAge {
+\t\treturn webAppSession{}, errors.New("auth_date expired")
+\t}
+'''
+    wallet_text = replace_once(wallet_text, auth_date_old, auth_date_new, "Wallet Mini App auth_date validation")
+    wallet_main.write_text(wallet_text, encoding="utf-8", newline="\\n")
+
+    wallet_tests = root / "cmd/walletminiapp/main_test.go"
+    wallet_test_text = wallet_tests.read_text(encoding="utf-8")
+    if "TestParseWebAppSessionRejectsMissingAuthDate" not in wallet_test_text:
+        wallet_test_text = wallet_test_text.rstrip() + "\\n\\n" + WALLET_AUTH_TESTS
+        wallet_tests.write_text(wallet_test_text, encoding="utf-8", newline="\\n")
 
     docs = root / "docs/otp-delivery.md"
     if docs.is_file():
