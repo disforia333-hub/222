@@ -404,85 +404,25 @@ func TestTwilioSenderRejectsInvalidConfiguration(t *testing.T) {
 def prepare(root: Path) -> None:
     config_path = root / "internal/config/config.go"
     text = config_path.read_text(encoding="utf-8")
-    fields_marker = "    OTPWebhookTimeout time.Duration\n"
-    fields = fields_marker + """    TwilioAccountSID          string
-    TwilioAuthToken           string
-    TwilioFrom                string
-    TwilioMessagingServiceSID string
-    TwilioTimeout             time.Duration
-"""
-    text = replace_once(text, fields_marker, fields, "Twilio config fields")
+    fields_marker = "\tOTPWebhookTimeout time.Duration\n"
+    fields = fields_marker + "\tTwilioAccountSID          string\n\tTwilioAuthToken           string\n\tTwilioFrom                string\n\tTwilioMessagingServiceSID string\n\tTwilioTimeout             time.Duration\n"
 
-    env_marker = '        OTPWebhookTimeout:           envDurationOr("TELESRV_OTP_WEBHOOK_TIMEOUT", 5*time.Second),\n'
-    env_fields = env_marker + """        TwilioAccountSID:             envOr("TELESRV_TWILIO_ACCOUNT_SID", ""),
-        TwilioAuthToken:              envOr("TELESRV_TWILIO_AUTH_TOKEN", ""),
-        TwilioFrom:                   envOr("TELESRV_TWILIO_FROM", ""),
-        TwilioMessagingServiceSID:    envOr("TELESRV_TWILIO_MESSAGING_SERVICE_SID", ""),
-        TwilioTimeout:                envDurationOr("TELESRV_TWILIO_TIMEOUT", 10*time.Second),
-"""
+    env_marker = '\t\tOTPWebhookTimeout:           envDurationOr("TELESRV_OTP_WEBHOOK_TIMEOUT", 5*time.Second),\n'
+    env_fields = env_marker + '\t\tTwilioAccountSID:             envOr("TELESRV_TWILIO_ACCOUNT_SID", ""),\n\t\tTwilioAuthToken:              envOr("TELESRV_TWILIO_AUTH_TOKEN", ""),\n\t\tTwilioFrom:                   envOr("TELESRV_TWILIO_FROM", ""),\n\t\tTwilioMessagingServiceSID:    envOr("TELESRV_TWILIO_MESSAGING_SERVICE_SID", ""),\n\t\tTwilioTimeout:                envDurationOr("TELESRV_TWILIO_TIMEOUT", 10*time.Second),\n'
+    text = replace_once(text, fields_marker, fields, "Twilio config fields")
     text = replace_once(text, env_marker, env_fields, "Twilio environment variables")
 
-    provider_marker = """    switch cfg.PhoneCodeDeliveryProvider {
-    case "development", "webhook":
-    default:
-        return fmt.Errorf("TELESRV_PHONE_CODE_DELIVERY_PROVIDER must be development or webhook")
-    }
-"""
-    provider_replacement = """    switch cfg.PhoneCodeDeliveryProvider {
-    case "development", "webhook", "twilio":
-    default:
-        return fmt.Errorf("TELESRV_PHONE_CODE_DELIVERY_PROVIDER must be development, webhook or twilio")
-    }
-    if cfg.PhoneCodeDeliveryProvider == "twilio" {
-        if strings.TrimSpace(cfg.TwilioAccountSID) == "" || strings.TrimSpace(cfg.TwilioAuthToken) == "" {
-            return fmt.Errorf("TELESRV_TWILIO_ACCOUNT_SID and TELESRV_TWILIO_AUTH_TOKEN are required for Twilio SMS")
-        }
-        if strings.TrimSpace(cfg.TwilioFrom) == "" && strings.TrimSpace(cfg.TwilioMessagingServiceSID) == "" {
-            return fmt.Errorf("TELESRV_TWILIO_FROM or TELESRV_TWILIO_MESSAGING_SERVICE_SID is required for Twilio SMS")
-        }
-        if cfg.TwilioTimeout <= 0 {
-            return fmt.Errorf("TELESRV_TWILIO_TIMEOUT must be positive")
-        }
-    }
-"""
-    text = replace_once(text, provider_marker, provider_replacement, "Twilio provider validation")
+    provider_marker = "\tswitch cfg.PhoneCodeDeliveryProvider {\n\tcase \"development\", \"webhook\":\n\tdefault:\n\t\treturn fmt.Errorf(\"TELESRV_PHONE_CODE_DELIVERY_PROVIDER must be development or webhook\")\n\t}\n"
+    provider_replacement = "\tswitch cfg.PhoneCodeDeliveryProvider {\n\tcase \"development\", \"webhook\", \"twilio\":\n\tdefault:\n\t\treturn fmt.Errorf(\"TELESRV_PHONE_CODE_DELIVERY_PROVIDER must be development, webhook or twilio\")\n\t}\n\tif cfg.PhoneCodeDeliveryProvider == \"twilio\" {\n\t\tif strings.TrimSpace(cfg.TwilioAccountSID) == \"\" || strings.TrimSpace(cfg.TwilioAuthToken) == \"\" {\n\t\t\treturn fmt.Errorf(\"TELESRV_TWILIO_ACCOUNT_SID and TELESRV_TWILIO_AUTH_TOKEN are required for Twilio SMS\")\n\t\t}\n\t\tif strings.TrimSpace(cfg.TwilioFrom) == \"\" && strings.TrimSpace(cfg.TwilioMessagingServiceSID) == \"\" {\n\t\t\treturn fmt.Errorf(\"TELESRV_TWILIO_FROM or TELESRV_TWILIO_MESSAGING_SERVICE_SID is required for Twilio SMS\")\n\t\t}\n\t\tif cfg.TwilioTimeout <= 0 {\n\t\t\treturn fmt.Errorf(\"TELESRV_TWILIO_TIMEOUT must be positive\")\n\t\t}\n\t}\n"
     config_path.write_text(text, encoding="utf-8", newline="\n")
 
     main_path = root / "cmd/telesrv/main.go"
     text = main_path.read_text(encoding="utf-8")
-    import_marker = '    otpwebhook "telesrv/internal/otpdelivery/webhook"\n'
-    text = replace_once(text, import_marker, import_marker + '    otptwilio "telesrv/internal/otpdelivery/twilio"\n', "Twilio main import")
+    import_marker = '\totpwebhook "telesrv/internal/otpdelivery/webhook"\n'
+    text = replace_once(text, import_marker, import_marker + '\totptwilio "telesrv/internal/otpdelivery/twilio"\n', "Twilio main import")
 
-    sender_marker = """    var phoneCodeSender otpdelivery.Sender
-    if cfg.PhoneCodeDeliveryProvider == "webhook" {
-        phoneCodeSender = webhookSender
-        accountOptions = append(accountOptions, account.WithPhoneCodeDelivery(phoneCodeSender, cfg.PhoneCodeLength))
-    }
-"""
-    sender_replacement = """    var phoneCodeSender otpdelivery.Sender
-    switch cfg.PhoneCodeDeliveryProvider {
-    case "webhook":
-        phoneCodeSender = webhookSender
-    case "twilio":
-        configured, err := otptwilio.New(otptwilio.Config{
-            AccountSID: cfg.TwilioAccountSID,
-            AuthToken: cfg.TwilioAuthToken,
-            From: cfg.TwilioFrom,
-            MessagingServiceSID: cfg.TwilioMessagingServiceSID,
-            AppName: cfg.PublicAppName,
-            Timeout: cfg.TwilioTimeout,
-            Logger: logger.Named("otp").Named("twilio"),
-        })
-        if err != nil {
-            return fmt.Errorf("configure Twilio OTP delivery: %w", err)
-        }
-        phoneCodeSender = configured
-        logger.Info("Twilio SMS OTP delivery enabled")
-    }
-    if phoneCodeSender != nil {
-        accountOptions = append(accountOptions, account.WithPhoneCodeDelivery(phoneCodeSender, cfg.PhoneCodeLength))
-    }
-"""
+    sender_marker = "\tvar phoneCodeSender otpdelivery.Sender\n\tif cfg.PhoneCodeDeliveryProvider == \"webhook\" {\n\t\tphoneCodeSender = webhookSender\n\t\taccountOptions = append(accountOptions, account.WithPhoneCodeDelivery(phoneCodeSender, cfg.PhoneCodeLength))\n\t}\n"
+    sender_replacement = "\tvar phoneCodeSender otpdelivery.Sender\n\tswitch cfg.PhoneCodeDeliveryProvider {\n\tcase \"webhook\":\n\t\tphoneCodeSender = webhookSender\n\tcase \"twilio\":\n\t\tconfigured, err := otptwilio.New(otptwilio.Config{\n\t\t\tAccountSID: cfg.TwilioAccountSID,\n\t\t\tAuthToken: cfg.TwilioAuthToken,\n\t\t\tFrom: cfg.TwilioFrom,\n\t\t\tMessagingServiceSID: cfg.TwilioMessagingServiceSID,\n\t\t\tAppName: cfg.PublicAppName,\n\t\t\tTimeout: cfg.TwilioTimeout,\n\t\t\tLogger: logger.Named(\"otp\").Named(\"twilio\"),\n\t\t})\n\t\tif err != nil {\n\t\t\treturn fmt.Errorf(\"configure Twilio OTP delivery: %w\", err)\n\t\t}\n\t\tphoneCodeSender = configured\n\t\tlogger.Info(\"Twilio SMS OTP delivery enabled\")\n\t}\n\tif phoneCodeSender != nil {\n\t\taccountOptions = append(accountOptions, account.WithPhoneCodeDelivery(phoneCodeSender, cfg.PhoneCodeLength))\n\t}\n"
     text = replace_once(text, sender_marker, sender_replacement, "Twilio sender wiring")
     main_path.write_text(text, encoding="utf-8", newline="\n")
 
