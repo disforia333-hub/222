@@ -331,6 +331,7 @@ func buildGiftPack(entries map[string]*zip.File, gift *tg.StarGift, names map[st
 	if gift.SoldOut && !gift.Limited {
 		return "", nil, giftSpec{}, fmt.Errorf("gift %q is sold out but not marked limited", title)
 	}
+	soldOut := gift.SoldOut || (gift.Limited && remains == 0)
 
 	perUserTotal, hasPerUserTotal := gift.GetPerUserTotal()
 	if gift.LimitedPerUser && (!hasPerUserTotal || perUserTotal <= 0) {
@@ -389,7 +390,7 @@ func buildGiftPack(entries map[string]*zip.File, gift *tg.StarGift, names map[st
 	spec := giftSpec{
 		IDSlug: idSlug, Title: title, Stars: gift.Stars, ConvertStars: gift.ConvertStars,
 		BaseAnimation: basePath, Limited: gift.Limited, AvailabilityTotal: total,
-		AvailabilityRemains: remains, SoldOut: gift.SoldOut, UpgradeVariants: variants,
+		AvailabilityRemains: remains, SoldOut: soldOut, UpgradeVariants: variants,
 		Background: background, OfficialGiftID: gift.ID, SourceManifestSHA256: sourceHash,
 		Birthday: gift.Birthday, RequirePremium: gift.RequirePremium,
 		LimitedPerUser: gift.LimitedPerUser, PerUserTotal: perUserTotal,
@@ -398,7 +399,7 @@ func buildGiftPack(entries map[string]*zip.File, gift *tg.StarGift, names map[st
 	}
 	source := sourceGift{
 		GiftID: strconv.FormatInt(gift.ID, 10), Title: title, Stars: gift.Stars, ConvertStars: gift.ConvertStars,
-		Limited: gift.Limited, AvailabilityTotal: total, AvailabilityRemains: remains, SoldOut: gift.SoldOut,
+		Limited: gift.Limited, AvailabilityTotal: total, AvailabilityRemains: remains, SoldOut: soldOut,
 		Birthday: gift.Birthday, RequirePremium: gift.RequirePremium, LimitedPerUser: gift.LimitedPerUser,
 		PerUserTotal: perUserTotal, ResellMinStars: resellMinStars, Auction: gift.Auction,
 		AuctionSlug: auctionSlug, GiftsPerRound: giftsPerRound, AuctionStartDate: auctionStartDate,
