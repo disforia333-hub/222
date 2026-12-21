@@ -37,6 +37,7 @@ type giftName struct {
 	RegularID string `json:"regular_id"`
 	ShortName string `json:"short_name"`
 	FullName  string `json:"full_name"`
+	Emoji     string `json:"emoji"`
 }
 
 type packManifest struct {
@@ -622,23 +623,30 @@ func loadGiftNames(fileName string) (map[string]string, error) {
 		return nil, fmt.Errorf("parse gift details: %w", err)
 	}
 	names := make(map[string]string)
-	add := func(id, name string) {
-		id, name = strings.TrimSpace(id), strings.TrimSpace(name)
-		if id == "" || name == "" {
+	add := func(id, name, emoji string) {
+		id, name, emoji = strings.TrimSpace(id), strings.TrimSpace(name), strings.TrimSpace(emoji)
+		if id == "" {
 			return
+		}
+		if name == "" || strings.HasPrefix(strings.ToLower(name), "gift ") {
+			if emoji != "" {
+				name = fmt.Sprintf("Gift %s #%s", emoji, id)
+			} else if name == "" {
+				name = "Gift " + id
+			}
 		}
 		if _, exists := names[id]; !exists {
 			names[id] = name
 		}
 	}
 	for _, item := range details.Upgraded {
-		add(item.RegularID, firstNonEmpty(item.FullName, item.ShortName))
+		add(item.RegularID, firstNonEmpty(item.FullName, item.ShortName), item.Emoji)
 	}
 	for _, item := range details.Unupgraded {
-		add(item.ID, firstNonEmpty(item.FullName, item.ShortName))
+		add(item.ID, firstNonEmpty(item.FullName, item.ShortName), item.Emoji)
 	}
 	for _, item := range details.RegularGift {
-		add(item.ID, firstNonEmpty(item.FullName, item.ShortName))
+		add(item.ID, firstNonEmpty(item.FullName, item.ShortName), item.Emoji)
 	}
 	return names, nil
 }
