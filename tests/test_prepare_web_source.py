@@ -26,7 +26,7 @@ class PrepareWebSourceTests(unittest.TestCase):
                 "}\n\n"
             ),
             "src/lib/mtproto/dcConfigurator.ts": (
-                "const path = connectionType !== 'client' ? 'apiws' + TEST_SUFFIX + (premium ? PREMIUM_SUFFIX : '') : ('apiws' + TEST_SUFFIX);\n"
+                "  const path = connectionType !== 'client' ? 'apiws' + TEST_SUFFIX + (premium ? PREMIUM_SUFFIX : '') : ('apiws' + TEST_SUFFIX);\n"
                 "  const chosenServer = `wss://${App.suffix.toLowerCase()}ws${dcId}${suffix}.web.telegram.org/${path}`;\n"
                 "  const chosenServer = 'https://dc.example';\n"
             ),
