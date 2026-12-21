@@ -47,6 +47,41 @@ The upstream `deploy/docker-compose.yml` is an optional development example for 
 9. Repeat invalid/expired OTP and password-required cases when the test account/server configuration can exercise them.
 10. Save sanitized client/server logs, timestamps, build hashes, and screenshots; redact phone numbers, OTPs, auth keys, session files, tokens, cookies, and personal message content.
 
+
+## Local-only test profile (no VPS)
+
+For the first isolated test, keep the server and Desktop on the same computer. This avoids DNS, public TLS, and an external SMS provider:
+
+### Windows
+
+1. Install Go **1.25+** and the Microsoft Visual C++ Redistributable 2015–2022 (x64). The latter is required by the embedded PostgreSQL build on Windows.
+2. Clone the pinned server revision and check it out exactly:
+   ```powershell
+   git clone https://github.com/owpengram/owpengram-server.git
+   cd owpengram-server
+   git checkout 98012cfc30c0e4b6a08f0fbe9378cb1d1f9282dd
+   git rev-parse HEAD
+   .\\owpengram-server.bat
+   ```
+3. Keep the launcher window open. Open the admin URL/password printed by the launcher on the same machine and complete first-run setup with **embedded PostgreSQL** and **local disk** media storage. Set the server's client-facing address to loopback for this test.
+4. In Desktop, open server selection → Add Server and enter `127.0.0.1:2398` (use the actual MTProto port if changed in setup). Confirm the server identity before signing in.
+5. For this isolated development test, use the server's development OTP code (`12345` by default, unless `TELESRV_DEV_AUTH_CODE` was changed). This is not a real SMS delivery test and must never be used on a public/production server.
+
+### Linux
+
+Use the same pinned checkout and Go 1.25+, then run `./owpengram-server.sh`. Complete the same first-run wizard with embedded PostgreSQL and local-disk storage. Add `127.0.0.1:2398` in Desktop.
+
+### Local test boundaries
+
+- Public DNS and a publicly trusted TLS certificate are not needed for a loopback-only test. Do not expose the admin panel, database, or local storage service to the network.
+- The development OTP path validates the local sign-in flow only; it does not validate SMS provider delivery, resend/expiry policy, or production anti-abuse controls.
+- A successful server start is not an E2E pass. Record separate observed outcomes for authorization, self-profile, contacts, dialogs, pinned dialogs, and restart/session restore.
+- Keep the server data directory and Desktop test work directory disposable and backed up before destructive experiments.
+
+### Execution environment limitation observed during preparation
+
+The automation container used to prepare this runbook is Linux with Go 1.23.2, has no Docker executable, and cannot resolve external hosts. It therefore cannot build this pinned server (requires Go 1.25+) or fetch its source/dependencies. This is a limitation of the automation container, not evidence of a defect in the server. No server process or E2E test is claimed as running. The Windows/Linux local steps above must be executed on the machine that will host the test server.
+
 ## Acceptance record
 
 No live test has been executed by this change. Fill this table only with observed results from the deployed test instance.
