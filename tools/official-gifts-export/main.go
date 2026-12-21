@@ -533,6 +533,9 @@ func addDocumentAsset(entries map[string]*zip.File, assets map[string][]byte, do
 }
 
 func loadGiftNames(fileName string) (map[string]string, error) {
+	if strings.TrimSpace(fileName) == "" {
+		return map[string]string{}, nil
+	}
 	data, err := os.ReadFile(fileName)
 	if err != nil {
 		return nil, fmt.Errorf("read gift details %s: %w", fileName, err)
