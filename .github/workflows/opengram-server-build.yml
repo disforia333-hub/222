@@ -51,6 +51,7 @@ jobs:
           go test ./internal/otpdelivery ./internal/otpdelivery/twilio
           go test ./internal/config -run '^TestLoadTwilioProvider'
           go test ./cmd/telesrv
+          go test ./cmd/walletminiapp
 
       - name: Run full OpenGram server suite (manual upstream baseline audit)
         if: github.event_name == 'workflow_dispatch'
