@@ -96,7 +96,7 @@ export const BASE_DC_ID = (configuredDcId >= 1 && configuredDcId <= 5 ? configur
             "VITE_MTPROTO_HAS_WS=true\n"
             "VITE_MTPROTO_HAS_HTTP=\n"
             "VITE_MTPROTO_HTTP=\n"
-            "VITE_MTPROTO_SW=false\n",
+            "VITE_MTPROTO_SW=\n",
             encoding="utf-8",
             newline="\n",
         )
