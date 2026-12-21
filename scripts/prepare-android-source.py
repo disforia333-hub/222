@@ -3,6 +3,7 @@
 from __future__ import annotations
 import argparse
 import ipaddress
+import os
 from pathlib import Path
 import re
 import sys
@@ -46,6 +47,15 @@ def edit(path: Path, transform, label: str) -> None:
     print(f"prepared: {label}")
 
 def prepare(root: Path) -> None:
+    server_ip = os.getenv("ASTRALGRAM_SERVER_IP", "0.0.0.0").strip()
+    try:
+        ipaddress.ip_address(server_ip)
+    except ValueError as exc:
+        raise RuntimeError("ASTRALGRAM_SERVER_IP must be a numeric IPv4 or IPv6 address") from exc
+    server_port = os.getenv("ASTRALGRAM_SERVER_PORT", "2398").strip()
+    if not server_port.isdigit() or not (1 <= int(server_port) <= 65535):
+        raise RuntimeError("ASTRALGRAM_SERVER_PORT must be between 1 and 65535")
+
     def update_props(text: str) -> str:
         text = replace_once(text, "APP_VERSION_CODE=7421", "APP_VERSION_CODE=1", "Android version code")
         text = replace_once(text, "APP_VERSION_NAME=13.4.6", "APP_VERSION_NAME=0.1.0", "Android version name")
