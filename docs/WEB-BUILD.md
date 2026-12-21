@@ -21,8 +21,12 @@ normally `2`.
 
 The generated ignored `.env.local` uses safe compile-only defaults:
 API ID `0`, empty hash, and `ws://127.0.0.1:2398`. A successful Web build with
-those defaults does not log in. Supply the operator's own `VITE_API_ID` and
-`VITE_API_HASH` plus the real OpenGram endpoint for a staging login test.
+those defaults does not log in. For a staging build, export the operator's own
+`VITE_API_ID`, `VITE_API_HASH`, `VITE_MTPROTO_WS_URL=wss://<server-host>:2398`,
+`VITE_MTPROTO_DC_ID=2`, and `VITE_PUBLIC_URL=https://<web-host>` before running
+the preparation/build commands. `VITE_PUBLIC_URL` is consumed by Vite's page
+metadata from the build process environment. Use the actual hostnames assigned
+to the deployment; do not keep the localhost compile-only endpoint.
 Push notifications need an AstralGram-owned push service key and are not enabled
 by copying Telegram's key.
 
