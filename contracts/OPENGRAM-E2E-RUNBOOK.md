@@ -54,15 +54,12 @@ For the first isolated test, keep the server and Desktop on the same computer. T
 
 ### Windows
 
-1. Install Go **1.25+** and the Microsoft Visual C++ Redistributable 2015–2022 (x64). The latter is required by the embedded PostgreSQL build on Windows.
-2. Clone the pinned server revision and check it out exactly:
+1. Install **Go 1.25.0+** and Git for Windows. The pinned upstream `.bat` launcher states that Go is its only build prerequisite; a separate Visual C++ Redistributable installation is not listed as a prerequisite by that launcher.
+2. From the AstralGram repository, run the helper (it clones the exact pinned revision into `%USERPROFILE%\\AstralGram-OpenGram-Server`, verifies the checkout, then invokes the upstream launcher):
    ```powershell
-   git clone https://github.com/owpengram/owpengram-server.git
-   cd owpengram-server
-   git checkout 98012cfc30c0e4b6a08f0fbe9378cb1d1f9282dd
-   git rev-parse HEAD
-   .\\owpengram-server.bat
+   powershell -ExecutionPolicy Bypass -File .\\scripts\\Start-OpenGram-Local.ps1
    ```
+   To choose another destination, pass `-InstallDir 'D:\\path\\to\\owpengram-server'`. The helper does not install software or alter existing checkouts; an existing directory is reused only when it is a clean checkout at the exact pinned commit.
 3. Keep the launcher window open. Open the admin URL/password printed by the launcher on the same machine and complete first-run setup with **embedded PostgreSQL** and **local disk** media storage. Set the server's client-facing address to loopback for this test.
 4. In Desktop, open server selection → Add Server and enter `127.0.0.1:2398` (use the actual MTProto port if changed in setup). Confirm the server identity before signing in.
 5. For this isolated development test, use the server's development OTP code (`12345` by default, unless `TELESRV_DEV_AUTH_CODE` was changed). This is not a real SMS delivery test and must never be used on a public/production server.
