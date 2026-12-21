@@ -53,3 +53,10 @@ A platform is not considered integrated until:
 ## Automated source-integrity check
 
 The `Platform source integrity` workflow checks that every source entry in `integrations/platform-sources.lock.json` matches both the Git submodule gitlink commit and its `.gitmodules` URL. It deliberately does not clone the very large upstream repositories. This protects reproducibility, but does not replace platform builds or runtime tests.
+
+## Official gift snapshot pipeline
+
+- `scripts/validate-gift-catalog.py` checks the pinned asset catalog's IDs, model references and base animation/thumbnail files. The CI job tests the validator and validates the pinned gift-assets submodule.
+- `tools/official-gifts-export/main.go` decodes `official-gifts/catalog.tl` and per-gift upgrade-attribute TL files using the same pinned OpenGram TL types, then emits one portable pack per gift with the referenced TGS assets, Stars pricing, lifecycle flags, collectible attributes, backdrop colors and source provenance.
+- `patches/opengram-server/giftpack-official-metadata.patch` extends the pinned server gift-pack importer to preserve sold-out/remaining supply, upgrade variant count, default background palette, official gift/document IDs and source provenance. The server CI applies this patch to the pinned submodule before compiling/testing; it does not rewrite the upstream submodule commit.
+- Export command and constraints are documented in `tools/official-gifts-export/README.md`. The source ZIP remains an input file and is not committed to this repository. Generated packs are staging imports, not proof of on-chain NFT custody. Unlimited gifts receive a configurable internal collectible cap (default 1,000,000,000); this is an AstralGram policy, not an official supply value.
