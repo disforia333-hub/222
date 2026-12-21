@@ -23,12 +23,15 @@
   "assets": {
     "tgs_documents": 8333,
     "thumbnail_bin_files": 16633,
-    "missing_thumbnail_count": 1
+    "missing_thumbnail_count": 1,
+    "max_tgs_document_size_bytes": 65532,
+    "tgs_documents_over_512_kib_server_limit": 0
   },
   "notes": [
     "The archive is a Telegram gift catalog and media/attribute snapshot, not an NFT ownership ledger.",
     "Presence of an upgrade attribute file does not establish on-chain custody or transfer support.",
     "The single missing thumbnail is recorded; import validation must not treat it as a missing animation.",
-    "The TL-based export found 114 catalog gifts with a positive upgrade_stars value; two additional attribute TL files are retained as review-only because the catalog snapshot does not enable upgrades for those gifts."
+    "The TL-based export found 114 catalog gifts with a positive upgrade_stars value; two additional attribute TL files are retained as review-only because the catalog snapshot does not enable upgrades for those gifts.",
+    "All 8,333 TGS documents are within the server's 512 KiB compressed-animation limit; the largest is 65,532 bytes."
   ]
 }
