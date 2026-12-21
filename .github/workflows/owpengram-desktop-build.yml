@@ -1,0 +1,48 @@
+name: OwpenGram Desktop Windows x64
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".gitmodules"
+      - "OPEN-GRAM-MIGRATION.md"
+      - ".github/workflows/owpengram-desktop-build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Build native desktop client
+        shell: pwsh
+        env:
+          OWPENGRAM_BUILD: "0"
+          OWPENGRAM_BUILD_MONITOR: "0"
+        run: |
+          $ErrorActionPreference = "Stop"
+          $script = "vendor/owpengram-desktop-client/scripts/build-windows.ps1"
+          if (!(Test-Path $script)) { throw "OwpenGram Windows build script missing: $script" }
+          & powershell -NoProfile -ExecutionPolicy Bypass -File $script -Configuration Release -NoMonitor
+          if ($LASTEXITCODE -ne 0) { throw "OwpenGram desktop build failed: $LASTEXITCODE" }
+          $out = "vendor/owpengram-desktop-client/out/Release"
+          if (!(Test-Path "$out/OwpenGram.exe") -and !(Test-Path "$out/Telegram.exe")) {
+            throw "Build finished without an OwpenGram/Telegram executable."
+          }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OwpenGram-Windows-x64
+          path: vendor/owpengram-desktop-client/out/Release/**
+          if-no-files-found: error
+          retention-days: 14
