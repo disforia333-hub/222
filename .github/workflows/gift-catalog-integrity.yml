@@ -1,0 +1,27 @@
+name: Gift catalog integrity
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository metadata
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+      - name: Fetch only the pinned gift catalog submodule
+        run: git submodule update --init --depth 1 vendor/telegram-gifts-assets
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test catalog validator
+        run: python -m unittest discover -s tests -p 'test_*.py'
+      - name: Validate gift IDs, model references and asset files
+        run: python scripts/validate-gift-catalog.py vendor/telegram-gifts-assets

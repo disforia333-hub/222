@@ -1,0 +1,98 @@
+name: Publish AstralGram Web
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - integration/mobile-web-ton-gifts
+    paths:
+      - 'scripts/prepare-web-source.py'
+      - 'vendor/telegram-web'
+      - '.github/workflows/astralgram-web-pages.yml'
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: astralgram-web-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+      - name: Fetch pinned Web source
+        run: git submodule update --init --recursive --depth 1 vendor/telegram-web
+      - name: Validate deployment configuration
+        env:
+          VITE_MTPROTO_WS_URL: ${{ vars.ASTRALGRAM_MTPROTO_WS_URL }}
+          VITE_API_ID: ${{ vars.ASTRALGRAM_API_ID }}
+          VITE_API_HASH: ${{ secrets.ASTRALGRAM_API_HASH }}
+        run: |
+          test -n "$VITE_MTPROTO_WS_URL" || { echo "::error::Set Actions variable ASTRALGRAM_MTPROTO_WS_URL to the public wss:// OpenGram endpoint."; exit 1; }
+          case "$VITE_MTPROTO_WS_URL" in wss://*) ;; *) echo "::error::HTTPS Pages requires a wss:// endpoint."; exit 1 ;; esac
+          test -n "$VITE_API_ID" || { echo "::error::Set Actions variable ASTRALGRAM_API_ID."; exit 1; }
+          test -n "$VITE_API_HASH" || { echo "::error::Set Actions secret ASTRALGRAM_API_HASH."; exit 1; }
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.18.0'
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.16.0
+      - name: Prepare AstralGram Web
+        run: python3 scripts/prepare-web-source.py vendor/telegram-web
+      - name: Configure production environment
+        working-directory: vendor/telegram-web
+        env:
+          VITE_MTPROTO_WS_URL: ${{ vars.ASTRALGRAM_MTPROTO_WS_URL }}
+          VITE_API_ID: ${{ vars.ASTRALGRAM_API_ID }}
+          VITE_API_HASH: ${{ secrets.ASTRALGRAM_API_HASH }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          p = Path(".env.local")
+          values = {
+              "VITE_MTPROTO_WS_URL": os.environ["VITE_MTPROTO_WS_URL"],
+              "VITE_API_ID": os.environ["VITE_API_ID"],
+              "VITE_API_HASH": os.environ["VITE_API_HASH"],
+          }
+          lines = p.read_text().splitlines() if p.exists() else []
+          keys = set(values)
+          lines = [line for line in lines if not any(line.startswith(k + "=") for k in keys)]
+          lines.extend(f"{k}={v}" for k, v in values.items())
+          p.write_text("\n".join(lines) + "\n")
+          PY
+      - name: Install dependencies
+        working-directory: vendor/telegram-web
+        run: pnpm install --frozen-lockfile
+      - name: Type-check
+        working-directory: vendor/telegram-web
+        run: pnpm run typecheck
+      - name: Build website
+        working-directory: vendor/telegram-web
+        run: pnpm exec vite build
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: vendor/telegram-web/dist
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-24.04
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,235 @@
+name: Platform source integrity
+
+on:
+  pull_request:
+    paths:
+      - '.gitmodules'
+      - 'integrations/platform-sources.lock.json'
+      - 'scripts/verify-platform-pins.py'
+      - 'scripts/validate-gift-catalog.py'
+      - 'tests/test_validate_gift_catalog.py'
+      - 'scripts/prepare-android-source.py'
+      - 'tests/test_prepare_android_source.py'
+      - 'scripts/prepare-ios-source.py'
+      - 'tests/test_prepare_ios_source.py'
+      - 'scripts/prepare-web-source.py'
+      - 'tests/test_prepare_web_source.py'
+      - 'tools/official-gifts-export/**'
+      - '.github/workflows/platform-source-integrity.yml'
+  push:
+    branches: [main]
+    paths:
+      - '.gitmodules'
+      - 'integrations/platform-sources.lock.json'
+      - 'scripts/verify-platform-pins.py'
+      - 'scripts/validate-gift-catalog.py'
+      - 'tests/test_validate_gift_catalog.py'
+      - 'scripts/prepare-android-source.py'
+      - 'tests/test_prepare_android_source.py'
+      - 'scripts/prepare-ios-source.py'
+      - 'tests/test_prepare_ios_source.py'
+      - 'scripts/prepare-web-source.py'
+      - 'tests/test_prepare_web_source.py'
+      - 'tools/official-gifts-export/**'
+      - '.github/workflows/platform-source-integrity.yml'
+concurrency:
+  group: platform-source-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify-pins:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository metadata (without large submodules)
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify submodule pins against lock manifest
+        run: python scripts/verify-platform-pins.py
+
+  validate-gift-catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository metadata
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+      - name: Fetch only the pinned gift catalog submodule
+        run: git submodule update --init --depth 1 vendor/telegram-gifts-assets
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test catalog validator
+        run: python -m unittest discover -s tests -p 'test_*.py'
+      - name: Validate gift IDs, model references and asset files
+        run: python scripts/validate-gift-catalog.py vendor/telegram-gifts-assets
+      - name: Stage catalog display-name metadata for the exporter
+        run: |
+          mkdir -p dist
+          cp vendor/telegram-gifts-assets/Gifts_Details.json dist/Gifts_Details.json
+      - name: Upload gift catalog metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: AstralGram-gift-name-map
+          path: dist/Gifts_Details.json
+          if-no-files-found: error
+          retention-days: 7
+
+  build-ios-simulator:
+    runs-on: macos-27
+    timeout-minutes: 120
+    steps:
+      - name: Checkout repository metadata
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+      - name: Fetch pinned iOS source and nested dependencies
+        run: git submodule update --init --recursive --depth 1 vendor/telegram-ios
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Show Xcode toolchain
+        run: xcodebuild -version
+      - name: Prepare AstralGram iOS identity and OpenGram DC routes
+        working-directory: vendor/telegram-ios
+        run: python3 ../../scripts/prepare-ios-source.py .
+      - name: Generate AstralGram iOS simulator project
+        working-directory: vendor/telegram-ios
+        run: |
+          python3 build-system/Make/Make.py --cacheDir="$HOME/astralgram-bazel-cache" generateProject \
+            --configurationPath=build-system/astralgram-development-configuration.json \
+            --codesigningInformationPath=build-system/fake-codesigning \
+            --disableProvisioningProfiles --overrideXcodeVersion
+      - name: Build AstralGram iOS simulator app
+        working-directory: vendor/telegram-ios
+        run: |
+          python3 build-system/Make/Make.py --cacheDir="$HOME/astralgram-bazel-cache" build \
+            --configurationPath=build-system/astralgram-development-configuration.json \
+            --codesigningInformationPath=build-system/fake-codesigning \
+            --disableProvisioningProfiles --buildNumber=1 \
+            --configuration=debug_sim_arm64 --overrideXcodeVersion
+      - name: Package simulator app
+        working-directory: vendor/telegram-ios
+        run: |
+          mkdir -p ../../dist
+          APP_PATH="$(find bazel-bin -type d -name '*.app' -print -quit)"
+          test -n "$APP_PATH"
+          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" ../../dist/AstralGram-iOS-Simulator.app.zip
+      - name: Upload AstralGram iOS simulator app
+        uses: actions/upload-artifact@v4
+        with:
+          name: AstralGram-iOS-Simulator
+          path: dist/AstralGram-iOS-Simulator.app.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  build-web-client:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository metadata
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+      - name: Fetch pinned Web K source and nested dependencies
+        run: git submodule update --init --recursive --depth 1 vendor/telegram-web
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.18.0'
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.16.0
+      - name: Prepare AstralGram Web identity and OpenGram transport
+        run: python3 scripts/prepare-web-source.py vendor/telegram-web
+      - name: Install Web dependencies
+        working-directory: vendor/telegram-web
+        run: pnpm install --frozen-lockfile
+      - name: Type-check Web client
+        working-directory: vendor/telegram-web
+        run: pnpm run typecheck
+      - name: Build Web client
+        working-directory: vendor/telegram-web
+        run: pnpm exec vite build
+      - name: Upload AstralGram Web build
+        uses: actions/upload-artifact@v4
+        with:
+          name: AstralGram-Web-dist
+          path: vendor/telegram-web/dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  build-android-debug:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository metadata
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+      - name: Fetch pinned Android source and native dependencies
+        run: git submodule update --init --recursive --depth 1 vendor/telegram-android
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK, NDK and CMake
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0 ndk;28.2.13676358 cmake;3.22.1'
+      - name: Apply AstralGram Android identity and credential adapter
+        run: python3 scripts/prepare-android-source.py vendor/telegram-android
+      - name: Build unsigned-identity AstralGram debug APK (debug keystore only)
+        working-directory: vendor/telegram-android
+        run: ./gradlew :TMessagesProj_App:assembleAfatDebug --no-daemon --stacktrace
+      - name: Upload AstralGram Android debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: AstralGram-Android-debug
+          path: vendor/telegram-android/TMessagesProj_App/build/outputs/apk/afat/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  build-official-gift-exporter:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository metadata
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+      - name: Fetch pinned OpenGram server TL module
+        run: git submodule update --init --depth 1 vendor/opengram-server
+      - name: Apply AstralGram gift-pack compatibility patch
+        run: git -C vendor/opengram-server apply --recount ../../patches/opengram-server/giftpack-official-metadata.patch
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: vendor/opengram-server/go.mod
+          cache-dependency-path: vendor/opengram-server/go.sum
+      - name: Test official gift exporter
+        working-directory: vendor/opengram-server
+        run: go test ../../tools/official-gifts-export/main.go ../../tools/official-gifts-export/main_test.go
+      - name: Build standalone official gift exporter
+        working-directory: vendor/opengram-server
+        run: |
+          mkdir -p ../../dist
+          go build -trimpath -ldflags="-s -w" -o ../../dist/official-gifts-export ../../tools/official-gifts-export/main.go
+      - name: Upload exporter binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: AstralGram-official-gift-exporter-linux-amd64
+          path: dist/official-gifts-export
+          if-no-files-found: error
+          retention-days: 7
