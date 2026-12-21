@@ -9,6 +9,7 @@ on:
       - 'scripts/validate-gift-catalog.py'
       - 'tests/test_validate_gift_catalog.py'
       - 'tools/official-gifts-export/**'
+      - 'scripts/prepare-android-source.py'
       - '.github/workflows/platform-source-integrity.yml'
   push:
     branches: [main]
@@ -66,6 +67,38 @@ jobs:
         with:
           name: AstralGram-gift-name-map
           path: dist/Gifts_Details.json
+          if-no-files-found: error
+          retention-days: 7
+
+  build-android-debug:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository metadata
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+      - name: Fetch pinned Android source and native dependencies
+        run: git submodule update --init --recursive --depth 1 vendor/telegram-android
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK, NDK and CMake
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.2.12479018 cmake;3.22.1'
+      - name: Apply AstralGram Android identity and credential adapter
+        run: python3 scripts/prepare-android-source.py vendor/telegram-android
+      - name: Build unsigned-identity AstralGram debug APK (debug keystore only)
+        working-directory: vendor/telegram-android
+        run: ./gradlew :TMessagesProj_App:assembleAfatDebug --no-daemon --stacktrace
+      - name: Upload AstralGram Android debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: AstralGram-Android-debug
+          path: vendor/telegram-android/TMessagesProj_App/build/outputs/apk/afat/debug/*.apk
           if-no-files-found: error
           retention-days: 7
 
