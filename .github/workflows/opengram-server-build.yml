@@ -1,4 +1,4 @@
-name: OpenGram server build
+name: OpenGram server build and tests
 
 on:
   workflow_dispatch:
@@ -12,18 +12,32 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  test-build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-go@v5
         with:
-          dotnet-version: "9.0.x"
+          go-version-file: vendor/opengram-server/go.mod
+          cache-dependency-path: vendor/opengram-server/go.sum
 
-      - name: Build OpenGram solution
-        run: dotnet build vendor/opengram/source/MyTelegram.sln --configuration Release
+      - name: Test OpenGram server
+        working-directory: vendor/opengram-server
+        run: go test ./...
 
+      - name: Build OpenGram server
+        working-directory: vendor/opengram-server
+        run: |
+          mkdir -p ../../dist
+          go build -trimpath -ldflags="-s -w" -o ../../dist/owpengram-ctl ./cmd/owpengram-ctl
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenGram-server-linux-amd64
+          path: dist/owpengram-ctl
+          if-no-files-found: error
+          retention-days: 14
