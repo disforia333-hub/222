@@ -8,6 +8,7 @@ on:
       - "patches/opengram-server/**"
       - "scripts/validate-gift-catalog.py"
       - "tools/official-gifts-export/**"
+      - "scripts/prepare-opengram-server.py"
       - "OPEN-GRAM-MIGRATION.md"
       - ".github/workflows/opengram-server-build.yml"
 
@@ -26,10 +27,13 @@ jobs:
       - name: Fetch OpenGram server source only
         run: git submodule update --init --depth 1 vendor/opengram-server
 
-      - name: Apply AstralGram gift-pack compatibility patch
+      - name: Apply AstralGram gift-pack and OTP provider adapters
         run: |
           git -C vendor/opengram-server apply --recount ../../patches/opengram-server/giftpack-official-metadata.patch
-          git -C vendor/opengram-server diff --check
+          python3 scripts/prepare-opengram-server.py vendor/opengram-server
+          cd vendor/opengram-server
+          gofmt -w internal/config/config.go cmd/telesrv/main.go internal/otpdelivery/twilio/sender.go internal/otpdelivery/twilio/sender_test.go
+          git diff --check
 
       - uses: actions/setup-go@v5
         with:
@@ -40,9 +44,12 @@ jobs:
         working-directory: vendor/opengram-server
         run: go run ../../tools/official-gifts-export/main.go -h
 
-      - name: Test patched gift-pack and collectible domain
+      - name: Test gift packs, collectibles and Twilio OTP delivery
         working-directory: vendor/opengram-server
-        run: go test ./internal/app/giftpack ./internal/app/stargifts ./internal/domain
+        run: |
+          go test ./internal/app/giftpack ./internal/app/stargifts ./internal/domain
+          go test ./internal/otpdelivery/twilio ./internal/config
+          go test ./cmd/telesrv
 
       - name: Run full OpenGram server suite (manual upstream baseline audit)
         if: github.event_name == 'workflow_dispatch'
@@ -59,12 +66,14 @@ jobs:
         run: |
           mkdir -p ../../dist
           go build -trimpath -ldflags="-s -w" -o ../../dist/owpengram-ctl ./cmd/owpengram-ctl
+          go build -trimpath -ldflags="-s -w" -o ../../dist/telesrv ./cmd/telesrv
 
       - uses: actions/upload-artifact@v4
         with:
           name: OpenGram-server-linux-amd64
           path: |
             dist/owpengram-ctl
+            dist/telesrv
             dist/official-gifts-export
           if-no-files-found: error
           retention-days: 14
