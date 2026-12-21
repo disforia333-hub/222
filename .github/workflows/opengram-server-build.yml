@@ -69,6 +69,73 @@ jobs:
           go build -trimpath -ldflags="-s -w" -o ../../dist/owpengram-ctl ./cmd/owpengram-ctl
           go build -trimpath -ldflags="-s -w" -o ../../dist/telesrv ./cmd/telesrv
 
+      - name: Build complete self-contained Linux release
+        working-directory: vendor/opengram-server
+        run: |
+          bash scripts/build-release.sh --platform linux/amd64 --version astralgram-test --out-dir ../../dist/release
+
+      - name: Smoke-test complete release with embedded PostgreSQL
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$(find dist/release -maxdepth 1 -name '*.tar.gz' -print -quit)"
+          test -n "$archive"
+          mkdir -p dist/smoke
+          tar -xzf "$archive" -C dist/smoke
+          root="$(find dist/smoke -mindepth 1 -maxdepth 1 -type d -print -quit)"
+          cd "$root"
+          test -x owpengram-ctl
+          test -x bin/owpengram-server
+          test -x bin/owpengram-admin-panel
+          test -s data/pgcache/embedded-postgres-binaries-linux-amd64-17.5.0.txz
+          cp .env.example .env
+          cat >> .env <<'EOF'
+          TELESRV_POSTGRES_MODE=embedded
+          TELESRV_BLOB_BACKEND=localfs
+          TELESRV_BLOB_DIR=data/blobs
+          TELESRV_LISTEN=127.0.0.1:2398
+          TELESRV_ADVERTISE_IP=127.0.0.1
+          TELESRV_ADMIN_API_ADDR=127.0.0.1:2599
+          TELESRV_ADMIN_UI_ADDR=127.0.0.1:2600
+          TELESRV_PUBLIC_LINK_WEB_ADDR=127.0.0.1:2401
+          TELESRV_TURN_ENABLE=false
+          TELESRV_SFU_ENABLE=false
+          TELESRV_LIVESTREAM_ENABLE=false
+          EOF
+          ./owpengram-ctl run > ../../smoke-server.log 2>&1 &
+          ctl_pid=$!
+          cleanup() {
+            ./owpengram-ctl stop >/dev/null 2>&1 || kill "$ctl_pid" 2>/dev/null || true
+            wait "$ctl_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          ready=0
+          for _ in $(seq 1 90); do
+            if curl --silent --fail http://127.0.0.1:2398/ >/dev/null &&
+               curl --silent --fail http://127.0.0.1:2600/ >/dev/null; then
+              ready=1
+              break
+            fi
+            if ! kill -0 "$ctl_pid" 2>/dev/null; then
+              cat ../../smoke-server.log
+              exit 1
+            fi
+            sleep 2
+          done
+          if [ "$ready" -ne 1 ]; then
+            cat ../../smoke-server.log
+            find logs -maxdepth 1 -type f -print -exec tail -80 {} \; || true
+            exit 1
+          fi
+          echo "Embedded PostgreSQL, MTProto/Web listener and admin UI are responding."
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AstralGram-Linux-Test-Release
+          path: dist/release/*.tar.gz
+          if-no-files-found: error
+          retention-days: 14
+
       - uses: actions/upload-artifact@v4
         with:
           name: OpenGram-server-linux-amd64
