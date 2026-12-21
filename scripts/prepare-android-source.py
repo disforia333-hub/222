@@ -2,6 +2,7 @@
 """Apply AstralGram identity and credential-safety settings to pinned Telegram Android source."""
 from __future__ import annotations
 import argparse
+import ipaddress
 from pathlib import Path
 import re
 import sys
@@ -52,12 +53,19 @@ def prepare(root: Path) -> None:
         if "ASTRALGRAM_API_ID=" not in text:
             text += "\n# Optional: set only in CI secrets or ~/.gradle/gradle.properties.\n"
             text += "ASTRALGRAM_API_ID=0\nASTRALGRAM_API_HASH=\n"
+        if "ASTRALGRAM_SERVER_IP=" not in text:
+            text += "ASTRALGRAM_SERVER_IP=0.0.0.0\nASTRALGRAM_SERVER_PORT=2398\n"
         return text
     edit(root / "gradle.properties", update_props, "Android package/version identity")
 
     def update_library(text: str) -> str:
         declaration = """def astralgramApiId = (System.getenv('ASTRALGRAM_API_ID') ?: project.findProperty('ASTRALGRAM_API_ID') ?: '0').toString()
 def astralgramApiHash = (System.getenv('ASTRALGRAM_API_HASH') ?: project.findProperty('ASTRALGRAM_API_HASH') ?: '').toString()
+def astralgramServerIp = (System.getenv('ASTRALGRAM_SERVER_IP') ?: project.findProperty('ASTRALGRAM_SERVER_IP') ?: '0.0.0.0').toString()
+def astralgramServerPort = (System.getenv('ASTRALGRAM_SERVER_PORT') ?: project.findProperty('ASTRALGRAM_SERVER_PORT') ?: '2398').toString()
+if (!(astralgramServerIp ==~ /[0-9a-fA-F:.]+/) || !(astralgramServerPort ==~ /[0-9]+/) || astralgramServerPort.toInteger() < 1 || astralgramServerPort.toInteger() > 65535) {
+    throw new GradleException('ASTRALGRAM_SERVER_IP must be a numeric IP and ASTRALGRAM_SERVER_PORT must be 1..65535')
+}
 if (!(astralgramApiId ==~ /[0-9]+/)) {
     throw new GradleException('ASTRALGRAM_API_ID must be a positive integer')
 }
@@ -72,7 +80,9 @@ if (astralgramApiId == '0' && !astralgramApiHash.isEmpty()) {
         build_fields = """    defaultConfig {
         buildConfigField "int", "ASTRALGRAM_API_ID", astralgramApiId
         buildConfigField "String", "ASTRALGRAM_API_HASH", "\\"__API_HASH__\\""
-        minSdk 23""".replace("__API_HASH__", "$" + "{astralgramApiHash}")
+        buildConfigField "String", "ASTRALGRAM_SERVER_IP", "\\"__SERVER_IP__\\""
+        buildConfigField "int", "ASTRALGRAM_SERVER_PORT", astralgramServerPort
+        minSdk 23""".replace("__API_HASH__", "$" + "{astralgramApiHash}").replace("__SERVER_IP__", "$" + "{astralgramServerIp}")
         text = replace_once(text, "    defaultConfig {\n        minSdk 23", build_fields, "Android BuildConfig API credentials")
         return replace_once(text, "apply plugin: 'com.google.gms.google-services'\n", "// Firebase/FCM is disabled until AstralGram supplies its own google-services.json.\n", "Android library Firebase config")
 
@@ -87,6 +97,7 @@ if (astralgramApiId == '0' && !astralgramApiHash.isEmpty()) {
     def update_build_vars(text: str) -> str:
         text = replace_once(text, "public static int APP_ID = 4;", "public static int APP_ID = BuildConfig.ASTRALGRAM_API_ID;", "Android API ID")
         text = replace_once(text, 'public static String APP_HASH = "014b35b6184100b085b0d0572f9b5103";', "public static String APP_HASH = BuildConfig.ASTRALGRAM_API_HASH;", "Android API hash")
+        text = replace_once(text, "public static String APP_HASH = BuildConfig.ASTRALGRAM_API_HASH;", "public static String APP_HASH = BuildConfig.ASTRALGRAM_API_HASH;\\n    public static String ASTRALGRAM_SERVER_IP = BuildConfig.ASTRALGRAM_SERVER_IP;\\n    public static int ASTRALGRAM_SERVER_PORT = BuildConfig.ASTRALGRAM_SERVER_PORT;", "Android OpenGram server configuration")
         text = re.sub(r'public static String SAFETYNET_KEY = "[^"]*";', 'public static String SAFETYNET_KEY = "";', text, count=1)
         text = re.sub(r'public static String PLAYSTORE_APP_URL = "[^"]*";', 'public static String PLAYSTORE_APP_URL = "";', text, count=1)
         text = re.sub(r'public static String GOOGLE_AUTH_CLIENT_ID = "[^"]*";', 'public static String GOOGLE_AUTH_CLIENT_ID = "";', text, count=1)
@@ -94,6 +105,16 @@ if (astralgramApiId == '0' && !astralgramApiHash.isEmpty()) {
         text = replace_once(text, "public static boolean SUPPORTS_PASSKEYS = true;", "public static boolean SUPPORTS_PASSKEYS = false;", "Disable official-app-only passkeys")
         return replace_once(text, "public static boolean SUPPORTS_FPNV = true;", "public static boolean SUPPORTS_FPNV = false;", "Disable official-app-only phone verification")
     edit(root / "TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java", update_build_vars, "Remove Telegram API and identity credentials")
+
+    def update_connections(text: str) -> str:
+        marker = "        native_init(currentAccount, version, layer, apiId, deviceModel, systemVersion, appVersion, langCode, systemLangCode, configPath, logPath, regId, cFingerprint, installer, packageId, timezoneOffset, userId, userPremium, enablePushConnection, ApplicationLoader.isNetworkOnline(), ApplicationLoader.getCurrentNetworkType(), SharedConfig.measureDevicePerformanceClass());\\n        checkConnection();"
+        replacement = marker.replace(
+            "\\n        checkConnection();",
+            "\\n        for (int dcId = 1; dcId <= 5; dcId++) {\\n            native_applyDatacenterAddress(currentAccount, dcId, BuildVars.ASTRALGRAM_SERVER_IP, BuildVars.ASTRALGRAM_SERVER_PORT);\\n        }\\n        checkConnection();",
+        )
+        return replace_once(text, marker, replacement, "Android OpenGram DC routing")
+
+    edit(root / "TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java", update_connections, "Route Android MTProto DCs to OpenGram")
 
     def update_strings(text: str) -> str:
         text = replace_once(text, '<string name="AppName">Telegram</string>', '<string name="AppName">AstralGram</string>', "Android app label")
