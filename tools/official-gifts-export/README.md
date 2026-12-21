@@ -45,5 +45,5 @@ The output contains one ZIP per gift and a `report.json`.
 - Two catalog gifts in the supplied snapshot have attribute TL files but no positive
   `upgrade_stars` value. Their attribute sets are emitted as separate review-only
   archives, never as active upgrade packs.
-- Each importable pack is limited to 32 MiB and each TGS asset to 8 MiB, matching
-  the server's upload constraints.
+- Each importable pack is limited to 32 MiB, each TGS asset to 512 KiB, and each
+  collectible attribute kind to 512 entries, matching the server's limits.
