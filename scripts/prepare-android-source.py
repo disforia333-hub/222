@@ -49,8 +49,6 @@ def prepare(root: Path) -> None:
         text = replace_once(text, "APP_VERSION_CODE=7421", "APP_VERSION_CODE=1", "Android version code")
         text = replace_once(text, "APP_VERSION_NAME=13.4.6", "APP_VERSION_NAME=0.1.0", "Android version name")
         text = replace_once(text, "APP_PACKAGE=org.telegram.messenger", "APP_PACKAGE=org.astralgram.android", "Android application ID")
-        text = re.sub(r"^RELEASE_KEY_(?:PASSWORD|ALIAS)=.*\n", "", text, flags=re.M)
-        text = re.sub(r"^RELEASE_STORE_PASSWORD=.*\n", "", text, flags=re.M)
         if "ASTRALGRAM_API_ID=" not in text:
             text += "\n# Optional: set only in CI secrets or ~/.gradle/gradle.properties.\n"
             text += "ASTRALGRAM_API_ID=0\nASTRALGRAM_API_HASH=\n"
