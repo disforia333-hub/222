@@ -159,6 +159,8 @@ type giftResult struct {
 	Models       int    `json:"models,omitempty"`
 	Patterns     int    `json:"patterns,omitempty"`
 	Backdrops    int    `json:"backdrops,omitempty"`
+	ReviewPack   string `json:"review_pack,omitempty"`
+	ReviewError  string `json:"review_error,omitempty"`
 	Error        string `json:"error,omitempty"`
 }
 
@@ -268,6 +270,32 @@ func run(officialZip, assetsDir, outDir string, unlimitedSupply int) error {
 		}
 		outcome.Status, outcome.Pack, outcome.SizeBytes = "created", fileName, len(packBytes)
 		result.PacksCreated++
+		if spec.Upgrade == nil {
+			upgradePath := fmt.Sprintf("official-gifts/upgrade-attributes/%d.tl", gift.ID)
+			if _, exists := entries[upgradePath]; exists {
+				reviewName, reviewBytes, counts, reviewErr := buildAttributeReview(entries, gift, spec.Title, sourceHash, archiveHash)
+				if reviewErr != nil {
+					outcome.ReviewError = reviewErr.Error()
+					result.AttributeReviewErrors++
+				} else if len(reviewBytes) > maxPackBytes {
+					outcome.ReviewError = fmt.Sprintf("review archive is %d bytes; review bundle limit is %d", len(reviewBytes), maxPackBytes)
+					result.AttributeReviewErrors++
+				} else {
+					reviewDir := filepath.Join(outDir, "review")
+					if err := os.MkdirAll(reviewDir, 0o755); err != nil {
+						outcome.ReviewError = fmt.Sprintf("create review directory: %v", err)
+						result.AttributeReviewErrors++
+					} else if err := os.WriteFile(filepath.Join(reviewDir, reviewName), reviewBytes, 0o644); err != nil {
+						outcome.ReviewError = fmt.Sprintf("write review archive: %v", err)
+						result.AttributeReviewErrors++
+					} else {
+						outcome.ReviewPack = filepath.ToSlash(filepath.Join("review", reviewName))
+						outcome.Models, outcome.Patterns, outcome.Backdrops = counts[0], counts[1], counts[2]
+						result.AttributeReviewPacks++
+					}
+				}
+			}
+		}
 		result.Results = append(result.Results, outcome)
 	}
 
@@ -280,8 +308,8 @@ func run(officialZip, assetsDir, outDir string, unlimitedSupply int) error {
 	}
 	fmt.Printf("Official gift export: %d gifts, %d packs, %d failed\n", result.GiftsTotal, result.PacksCreated, result.GiftsFailed)
 	fmt.Printf("Source metadata SHA-256: %s\n", sourceHash)
-	if result.GiftsFailed > 0 {
-		return fmt.Errorf("%d gift packs failed; see %s/report.json", result.GiftsFailed, outDir)
+	if result.GiftsFailed > 0 || result.AttributeReviewErrors > 0 {
+		return fmt.Errorf("%d gift packs failed and %d attribute reviews failed; see %s/report.json", result.GiftsFailed, result.AttributeReviewErrors, outDir)
 	}
 	return nil
 }
@@ -425,6 +453,58 @@ func buildGiftPack(entries map[string]*zip.File, gift *tg.StarGift, names map[st
 		return "", nil, giftSpec{}, err
 	}
 	return idSlug, packBytes, spec, nil
+}
+
+
+func buildAttributeReview(entries map[string]*zip.File, gift *tg.StarGift, title, sourceHash, archiveHash string) (string, []byte, [3]int, error) {
+	var counts [3]int
+	upgradePath := fmt.Sprintf("official-gifts/upgrade-attributes/%d.tl", gift.ID)
+	raw, err := readEntry(entries, upgradePath)
+	if err != nil {
+		return "", nil, counts, err
+	}
+	var attributes tg.PaymentsStarGiftUpgradeAttributes
+	buf := &bin.Buffer{}
+	buf.ResetTo(raw)
+	if err := buf.Decode(&attributes); err != nil {
+		return "", nil, counts, fmt.Errorf("decode review attributes: %w", err)
+	}
+	if buf.Len() != 0 {
+		return "", nil, counts, fmt.Errorf("review attributes have %d trailing bytes", buf.Len())
+	}
+	assets := make(map[string][]byte)
+	models, patterns, backdrops, srcModels, srcPatterns, srcBackdrops, err := convertAttributes(entries, assets, attributes.Attributes)
+	if err != nil {
+		return "", nil, counts, err
+	}
+	counts = [3]int{len(models), len(patterns), len(backdrops)}
+	review := map[string]any{
+		"status": "review-only",
+		"reason": "the official catalog snapshot has no positive upgrade_stars value for this gift; attributes are preserved but not activated",
+		"gift_id": strconv.FormatInt(gift.ID, 10),
+		"title": title,
+		"upgrade_stars_in_catalog": 0,
+		"source_manifest_sha256": sourceHash,
+		"source_archive_sha256": archiveHash,
+		"models": models,
+		"patterns": patterns,
+		"backdrops": backdrops,
+		"source_attributes": map[string]any{
+			"models": srcModels,
+			"patterns": srcPatterns,
+			"backdrops": srcBackdrops,
+		},
+	}
+	data, err := json.MarshalIndent(review, "", "  ")
+	if err != nil {
+		return "", nil, counts, fmt.Errorf("marshal review metadata: %w", err)
+	}
+	assets["review.json"] = append(data, '\\n')
+	bundle, err := deterministicZip(assets)
+	if err != nil {
+		return "", nil, counts, err
+	}
+	return fmt.Sprintf("official-%d-attributes-review.zip", gift.ID), bundle, counts, nil
 }
 
 func convertAttributes(entries map[string]*zip.File, assets map[string][]byte, attrs []tg.StarGiftAttributeClass) ([]attributeSpec, []attributeSpec, []backdropSpec, []sourceAttribute, []sourceAttribute, []sourceAttribute, error) {
