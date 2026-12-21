@@ -35,8 +35,11 @@ This file is the delivery ledger. A source pin, compile check or mock is not cou
 
 - [x] Add an Android build-time identity adapter: AstralGram package/label, own API ID/hash injection, removal of Telegram-owned Maps/Firebase/OAuth credentials and upstream signing keystore.
 - [ ] Complete Android debug APK build and verify it installs on an emulator/device.
-- [ ] Add Android MTProto DC routing and authentication against the deployed OpenGram server.
-- [ ] Create AstralGram iOS target/configuration and simulator build.
+- [x] Add Android MTProto DC routing for protocol DC IDs 1–5 to the configured OpenGram TCP endpoint.
+- [ ] Verify Android phone login and full client flows against a deployed OpenGram staging server.
+- [x] Add an iOS development configuration, AstralGram bundle/URL identity, and OpenGram TCP address overrides for DC IDs 1–5.
+- [ ] Complete the iOS Simulator build and verify it launches against a staging server.
+- [ ] Configure Apple signing, APNs, IAP and physical-device distribution.
 - [x] Add a Web K build-time adapter: remove Telegram-owned main-domain API/push credentials, brand AstralGram, and route WebSocket transports to the configured single OpenGram DC endpoint.
 - [ ] Complete Web client type-check/build and verify browser login against a deployed OpenGram server.
 - [ ] Wire gift catalog, Stars, TON Connect, marketplace and push notifications into each client.
