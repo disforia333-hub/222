@@ -29,8 +29,8 @@ class PrepareAndroidSourceTests(unittest.TestCase):
             "TMessagesProj_App/build.gradle": (
                 "android {\n    signingConfigs {\n        debug { storeFile file('release.keystore') }\n"
                 "        release { storeFile file('release.keystore') }\n    }\n"
-                "    buildTypes {\n        debug { signingConfig signingConfigs.debug }\n"
-                "        release { signingConfig signingConfigs.release }\n    }\n}\n"
+                "    buildTypes {\n        debug {\n            signingConfig signingConfigs.debug\n        }\n"
+                "        release {\n            signingConfig signingConfigs.release\n        }\n    }\n}\n"
                 "apply plugin: 'com.google.gms.google-services'\n"
             ),
             "TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java": (
