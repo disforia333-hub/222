@@ -3,6 +3,8 @@ package main
 import (
 	"archive/zip"
 	"bytes"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/owpengram/owpengram-td/tg"
@@ -44,6 +46,23 @@ func TestDeterministicZipSortsEntries(t *testing.T) {
 	}
 	if len(reader.File) != 2 || reader.File[0].Name != "a.txt" || reader.File[1].Name != "z.txt" {
 		t.Fatalf("ZIP entry order = %+v", reader.File)
+	}
+}
+
+
+func TestLoadGiftNamesUsesEmojiForGenericCatalogTitle(t *testing.T) {
+	dir := t.TempDir()
+	file := filepath.Join(dir, "Gifts_Details.json")
+	data := []byte(`{"regular_gifts":[{"id":"123","full_name":"Gift 123","short_name":"gift_123","emoji":"💝"}]}`)
+	if err := os.WriteFile(file, data, 0o600); err != nil {
+		t.Fatalf("write fixture: %v", err)
+	}
+	names, err := loadGiftNames(file)
+	if err != nil {
+		t.Fatalf("loadGiftNames: %v", err)
+	}
+	if names["123"] != "Gift 💝 #123" {
+		t.Fatalf("name = %q, want %q", names["123"], "Gift 💝 #123")
 	}
 }
 
