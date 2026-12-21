@@ -6,7 +6,7 @@ The active repository architecture remains OpenGram Desktop + OpenGram Server (G
 
 ## Platform strategy
 
-- **Android** — use the official [DrKLO/Telegram](https://github.com/DrKLO/Telegram) source as a reference/base. Resolve and pin its exact commit, audit its Gradle/NDK requirements and license notices, then introduce an AstralGram application identity, branding, API environment configuration and an adapter to the OpenGram server. Do not copy Telegram branding assets or claim Telegram affiliation.
+- **Android** — use the canonical [Telegram Android](https://github.com/TelegramMessenger/Telegram-Android) repository (moved from DrKLO/Telegram), already pinned to commit `4a0740dc2a41e53bbb563eee9dafdcf3999bb8d7`. Next audit its Gradle/NDK requirements and license notices, then introduce an AstralGram application identity, branding, API environment configuration and an adapter to the OpenGram server. Do not copy Telegram branding assets or claim Telegram affiliation.
 - **iOS** — use [Telegram-iOS](https://github.com/TelegramMessenger/Telegram-iOS) as the native reference. Keep upstream notices and GPL obligations; create an AstralGram target/configuration and implement server/environment selection through an owned adapter.
 - **Web** — use [Telegram Web K](https://github.com/morethanwords/tweb) as the web-client reference. Keep it isolated as a separately built application; route authentication and MTProto configuration through the supported OpenGram interface, not private Telegram services.
 - **Gifts** — ingest [TelegramGiftsAssests](https://github.com/ssamy2/TelegramGiftsAssests) as source data. Validate IDs, duplicate short names, missing model/thumbnail/animation files and quarantine entries before merging with the existing official-gifts archive. Upstream asset presence is not proof of marketplace ownership or on-chain NFT state.
@@ -45,7 +45,11 @@ A platform is not considered integrated until:
 
 ## Known blockers (not solved by adding upstream repositories)
 
-- The Android upstream ref must be resolved to a commit before a reproducible submodule pin can be committed.
-- Existing migration audit records TON Connect as unimplemented; this branch only pins the SDK revision and defines the integration boundary.
+- Android is pinned to a canonical upstream commit, but no AstralGram application ID, branding/configuration adapter or APK build has been implemented yet.
+- Server source currently registers `WalletGetState` and `WalletTonConnectGetSessions` as empty-state stubs (`internal/rpc/wallet_stub.go`). The `cmd/walletminiapp` demo uses an in-memory balance and Telegram Web App init-data validation; it is not TON Connect and is not a production wallet. This branch only pins the TON Connect SDK and defines the integration boundary.
 - SMS provider, APNs/FCM credentials, domain/TLS, PostgreSQL, Redis and object storage require deployment configuration.
 - Full NFT custody/transfer and collectible phone-number marketplace remain unverified until implemented and tested.
+
+## Automated source-integrity check
+
+The `Platform source integrity` workflow checks that every source entry in `integrations/platform-sources.lock.json` matches both the Git submodule gitlink commit and its `.gitmodules` URL. It deliberately does not clone the very large upstream repositories. This protects reproducibility, but does not replace platform builds or runtime tests.
