@@ -10,7 +10,11 @@ on:
       - 'tests/test_validate_gift_catalog.py'
       - 'tests/test_prepare_android_source.py'
       - 'scripts/prepare-web-source.py'
+      - 'scripts/prepare-ios-source.py'
+      - 'tests/test_prepare_ios_source.py'
       - 'tests/test_prepare_web_source.py'
+      - 'scripts/prepare-ios-source.py'
+      - 'tests/test_prepare_ios_source.py'
       - 'tools/official-gifts-export/**'
       - 'scripts/prepare-android-source.py'
       - 'scripts/prepare-web-source.py'
@@ -78,6 +82,55 @@ jobs:
         with:
           name: AstralGram-gift-name-map
           path: dist/Gifts_Details.json
+          if-no-files-found: error
+          retention-days: 7
+
+  build-ios-simulator:
+    runs-on: macos-27
+    timeout-minutes: 120
+    steps:
+      - name: Checkout repository metadata
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+      - name: Fetch pinned iOS source and nested dependencies
+        run: git submodule update --init --recursive --depth 1 vendor/telegram-ios
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Show Xcode toolchain
+        run: xcodebuild -version
+      - name: Prepare AstralGram iOS identity and OpenGram DC routes
+        working-directory: vendor/telegram-ios
+        run: python3 ../../scripts/prepare-ios-source.py .
+      - name: Generate AstralGram iOS simulator project
+        working-directory: vendor/telegram-ios
+        run: |
+          python3 build-system/Make/Make.py --cacheDir="$HOME/astralgram-bazel-cache" generateProject \
+            --configurationPath=build-system/astralgram-development-configuration.json \
+            --codesigningInformationPath=build-system/fake-codesigning \
+            --disableProvisioningProfiles --overrideXcodeVersion
+      - name: Build AstralGram iOS simulator app
+        working-directory: vendor/telegram-ios
+        run: |
+          python3 build-system/Make/Make.py --cacheDir="$HOME/astralgram-bazel-cache" build \
+            --configurationPath=build-system/astralgram-development-configuration.json \
+            --codesigningInformationPath=build-system/fake-codesigning \
+            --disableProvisioningProfiles --buildNumber=1 \
+            --configuration=debug_sim_arm64 --overrideXcodeVersion
+      - name: Package simulator app
+        working-directory: vendor/telegram-ios
+        run: |
+          mkdir -p ../../dist
+          APP_PATH="$(find bazel-bin -type d -name '*.app' -print -quit)"
+          test -n "$APP_PATH"
+          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" ../../dist/AstralGram-iOS-Simulator.app.zip
+      - name: Upload AstralGram iOS simulator app
+        uses: actions/upload-artifact@v4
+        with:
+          name: AstralGram-iOS-Simulator
+          path: dist/AstralGram-iOS-Simulator.app.zip
           if-no-files-found: error
           retention-days: 7
 
