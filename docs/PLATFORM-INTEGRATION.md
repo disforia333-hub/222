@@ -1,0 +1,51 @@
+# AstralGram platform integration
+
+## Current baseline
+
+The active repository architecture remains OpenGram Desktop + OpenGram Server (Go/MTProto). This branch adds an integration contract; it does not pretend that upstream Telegram applications are already merged or that server features are production-ready.
+
+## Platform strategy
+
+- **Android** — use the official [DrKLO/Telegram](https://github.com/DrKLO/Telegram) source as a reference/base. Resolve and pin its exact commit, audit its Gradle/NDK requirements and license notices, then introduce an AstralGram application identity, branding, API environment configuration and an adapter to the OpenGram server. Do not copy Telegram branding assets or claim Telegram affiliation.
+- **iOS** — use [Telegram-iOS](https://github.com/TelegramMessenger/Telegram-iOS) as the native reference. Keep upstream notices and GPL obligations; create an AstralGram target/configuration and implement server/environment selection through an owned adapter.
+- **Web** — use [Telegram Web K](https://github.com/morethanwords/tweb) as the web-client reference. Keep it isolated as a separately built application; route authentication and MTProto configuration through the supported OpenGram interface, not private Telegram services.
+- **Gifts** — ingest [TelegramGiftsAssests](https://github.com/ssamy2/TelegramGiftsAssests) as source data. Validate IDs, duplicate short names, missing model/thumbnail/animation files and quarantine entries before merging with the existing official-gifts archive. Upstream asset presence is not proof of marketplace ownership or on-chain NFT state.
+- **TON Connect** — integrate the [TON Connect SDK](https://github.com/ton-connect/sdk) behind an AstralGram wallet adapter. The backend must issue/validate sessions, verify TON proof server-side, bind wallet addresses to authenticated accounts, support revocation and independently verify transaction outcomes. Never store wallet seed phrases or private keys.
+
+## Shared application contract
+
+All clients must consume the same documented OpenGram server capabilities. Keep platform UI native and share protocol/domain contracts rather than attempting to share native UI code.
+
+Required server-owned contracts:
+1. Authentication: OTP request/verify, expiry, attempt throttling, resend cooldown, recovery and session revocation.
+2. Messaging: dialogs, history pagination, update synchronization, read markers, typing/presence, media upload/download and membership permissions.
+3. Payments: Stars balance, payment intent, provider confirmation, idempotency key, refund and auditable ledger.
+4. Gifts: catalog/version, gift purchase, upgrade, transfer, resale listing, purchase settlement, auction bid/settlement/expiry and ownership history.
+5. Wallet: TON Connect session, proof verification, account binding, transaction intent and chain confirmation.
+6. Notifications: APNs/FCM device registration, token rotation, delivery retries and logout cleanup.
+
+## Required infrastructure
+
+PostgreSQL for durable accounts/ledger/ownership; Redis for short-lived OTP/session/rate-limit state; object storage/CDN for media and gift assets; TLS and a production domain; real SMS provider; APNs and FCM credentials; secret manager for all credentials. Secrets must be injected at deploy time and must never be committed.
+
+## UI reference handling
+
+The supplied Telegram logos/screenshots and Web K Material Design screenshots are visual references only. Recreate an original AstralGram visual identity and interaction patterns; do not copy Telegram logos, app icons, screenshots or proprietary artwork into the product bundle.
+
+## Acceptance gates
+
+A platform is not considered integrated until:
+- it builds from a clean checkout with pinned dependencies;
+- login and session revocation work against the deployed OpenGram server;
+- messages, media, read state and multi-device synchronization pass integration tests;
+- Stars/gift purchase, refund, transfer and auction flows pass idempotency and ownership tests;
+- TON proof and transactions are verified by the backend and chain;
+- push delivery is verified on real Android/iOS devices;
+- license notices and corresponding-source obligations are preserved.
+
+## Known blockers (not solved by adding upstream repositories)
+
+- The Android upstream ref must be resolved to a commit before a reproducible submodule pin can be committed.
+- Existing migration audit records TON Connect as unimplemented; this branch only pins the SDK revision and defines the integration boundary.
+- SMS provider, APNs/FCM credentials, domain/TLS, PostgreSQL, Redis and object storage require deployment configuration.
+- Full NFT custody/transfer and collectible phone-number marketplace remain unverified until implemented and tested.
