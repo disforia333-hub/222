@@ -7,9 +7,9 @@ Snapshot of the repository's declared structure on 2026-12-22. This is a source-
 | OpenGram Desktop | `vendor/owpengram-desktop-client` git submodule | Native desktop client and messaging protocol implementation | Bind AstralGram UI/features to verified OpenGram APIs; compile and run |
 | OpenGram Server | `vendor/opengram-server` git submodule | Primary messaging backend | Verify RPC coverage and deploy/test end-to-end |
 | Gramsrv | Mentioned in historical reconstruction bundle/migration notes; no active git submodule in current tree | Independent auxiliary service | Recover exact source/version, document owned capabilities, implement isolated adapter |
-| Android | No active source submodule in current tree | Native client | Add pinned source and platform adapter |
-| iOS | No active source submodule in current tree | Native client | Add pinned source and platform adapter; requires macOS/Xcode build |
-| Web | No active source submodule in current tree | Browser client | Add complete source and web adapter; static bundle alone is not source |
+| Android | Pinned git submodule `vendor/telegram-android` | Native client source baseline | Adapt OpenGram transport, AstralGram branding and shared models; build on Android toolchain |
+| iOS | Pinned git submodule `vendor/telegram-ios` | Native client source baseline | Adapt OpenGram transport, AstralGram branding and shared models; build on macOS/Xcode |
+| Web | Pinned git submodule `vendor/telegram-web` (Telegram Web Z) | Browser client source baseline | Adapt OpenGram transport, AstralGram branding and shared models; build and browser-test |
 | Shared contracts | Added in this branch | Stable domain vocabulary and capability boundary | Generate bindings and validate mappings |
 
 ## Backend ownership rules
@@ -22,7 +22,7 @@ Snapshot of the repository's declared structure on 2026-12-22. This is a source-
 
 ## Acceptance gates
 
-- [ ] Android, iOS, and Web source revisions pinned in the monorepo.
+- [x] Android, iOS, and Web upstream source revisions pinned as git submodules in the monorepo.
 - [ ] Desktop and mobile clients use the same domain semantics for user/chat/message/gift/balance objects.
 - [ ] OpenGram adapter mappings have unit tests against actual upstream RPC behavior.
 - [ ] Gramsrv adapter has its own endpoint configuration, health checks, timeouts, auth, and tests.
@@ -33,4 +33,4 @@ Snapshot of the repository's declared structure on 2026-12-22. This is a source-
 - [ ] TON Connect remains unavailable until its complete security and chain lifecycle is implemented.
 - [ ] Windows/Linux/Android/iOS/Web builds and smoke tests pass on their supported toolchains.
 
-No box is checked by this document alone.
+Source revisions are pinned, but their adapters, platform builds, and runtime journeys remain unimplemented and unverified.
