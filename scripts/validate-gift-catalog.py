@@ -41,8 +41,8 @@ def main() -> int:
     errors: list[str] = []
     warnings: list[str] = []
     totals: Counter[str] = Counter()
-    seen_ids: dict[str, str] = {}
-    seen_names: dict[str, str] = {}
+    seen_ids: dict[str, dict[str, str]] = {}
+    seen_names: dict[str, dict[str, str]] = {}
 
     for category, id_field in ID_FIELDS.items():
         entries = catalog.get(category, [])
@@ -51,6 +51,10 @@ def main() -> int:
             continue
 
         totals[category] = len(entries)
+        category_ids: dict[str, str] = {}
+        category_names: dict[str, str] = {}
+        seen_ids[category] = category_ids
+        seen_names[category] = category_names
         for index, entry in enumerate(entries):
             label = f"{category}[{index}]"
             if not isinstance(entry, dict):
@@ -62,20 +66,20 @@ def main() -> int:
             if not isinstance(name, str) or not SHORT_NAME.fullmatch(name):
                 errors.append(f"{label}: invalid short_name {name!r}")
             else:
-                previous = seen_names.get(name)
+                previous = category_names.get(name)
                 if previous:
-                    errors.append(f"{label}: duplicate short_name {name!r} (also {previous})")
+                    errors.append(f"{label}: duplicate short_name {name!r} in {category} (also {previous})")
                 else:
-                    seen_names[name] = label
+                    category_names[name] = label
 
             if not isinstance(gift_id, str) or not gift_id.isdigit():
                 errors.append(f"{label}: {id_field} must be a decimal string")
             else:
-                previous = seen_ids.get(gift_id)
+                previous = category_ids.get(gift_id)
                 if previous:
-                    errors.append(f"{label}: duplicate gift ID {gift_id} (also {previous})")
+                    errors.append(f"{label}: duplicate gift ID {gift_id} in {category} (also {previous})")
                 else:
-                    seen_ids[gift_id] = label
+                    category_ids[gift_id] = label
 
             if category == "upgraded":
                 model_ref = entry.get("models")
@@ -100,8 +104,8 @@ def main() -> int:
     print("Gift catalog validation")
     for category in ID_FIELDS:
         print(f"  {category}: {totals[category]}")
-    print(f"  unique IDs: {len(seen_ids)}")
-    print(f"  unique short names: {len(seen_names)}")
+    print("  per-category unique IDs: " + ", ".join(f"{key}={len(value)}" for key, value in seen_ids.items()))
+    print("  per-category unique short names: " + ", ".join(f"{key}={len(value)}" for key, value in seen_names.items()))
     print(f"  warnings: {len(warnings)}")
     print(f"  errors: {len(errors)}")
 
