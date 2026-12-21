@@ -154,17 +154,23 @@ diff --git a/internal/app/giftpack/import.go b/internal/app/giftpack/import.go
  			Crafted:        a.Crafted,
 +			OfficialDocumentID: a.OfficialDocumentID,
  			SortOrder:      i,
-@@ -284,7 +310,11 @@ func buildBackdrops(giftTitle string, specs []BackdropSpec) ([]domain.StarGiftCollectibleAttribute, error) {
+@@ -270,10 +310,14 @@ func buildBackdrops(giftTitle string, specs []BackdropSpec) ([]domain.StarGiftCollectibleAttribute, error) {
+ 		text, err := parseHexColor(b.Text)
+ 		if err != nil {
+ 			return nil, fmt.Errorf("gift %q: backdrop %q: text: %w", giftTitle, b.Name, err)
  		}
 +		backdropID := b.BackdropID
 +		if backdropID == 0 {
 +			backdropID = i + 1
 +		}
  		out = append(out, domain.StarGiftCollectibleAttribute{
-@@ -293,7 +323,7 @@ func buildBackdrops(giftTitle string, specs []BackdropSpec) ([]domain.StarGiftCollectibleAttribute, error) {
+ 			Kind:           domain.StarGiftCollectibleBackdrop,
+ 			Name:           b.Name,
 -			BackdropID:     i + 1,
 +			BackdropID:     backdropID,
-
+ 			CenterColor:    center,
+ 			EdgeColor:      edge,
+ 			PatternColor:   pattern,
 diff --git a/internal/app/giftpack/manifest_test.go b/internal/app/giftpack/manifest_test.go
 --- a/internal/app/giftpack/manifest_test.go
 +++ b/internal/app/giftpack/manifest_test.go
