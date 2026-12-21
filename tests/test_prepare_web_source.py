@@ -66,7 +66,8 @@ class PrepareWebSourceTests(unittest.TestCase):
             dc = (root / "src/lib/mtproto/dcConfigurator.ts").read_text()
             self.assertIn("VITE_MTPROTO_WS_URL", dc)
             self.assertIn("/apiws", dc)
-            self.assertIn("web.telegram.org", dc)  # upstream fallback remains for unadapted builds
+            self.assertIn("requires VITE_MTPROTO_WS_URL", dc)
+            self.assertNotIn("web.telegram.org", dc)
 
             auth = (root / "src/lib/accounts/authKeyFingerprint.ts").read_text()
             self.assertIn("VITE_MTPROTO_DC_ID", auth)
