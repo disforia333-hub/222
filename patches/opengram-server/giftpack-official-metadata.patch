@@ -1,0 +1,166 @@
+diff --git a/internal/app/giftpack/manifest.go b/internal/app/giftpack/manifest.go
+--- a/internal/app/giftpack/manifest.go
++++ b/internal/app/giftpack/manifest.go
+@@ -8,6 +8,7 @@ package giftpack
+ 
+ import (
++	"encoding/hex"
+ 	"encoding/json"
+ 	"fmt"
+ 	"strings"
+@@ -27,6 +28,14 @@ type GiftSpec struct {
+ 	BaseAnimation        string       `json:"base_animation"`
+ 	Limited              bool         `json:"limited,omitempty"`
+ 	AvailabilityTotal    int          `json:"availability_total,omitempty"`
++	AvailabilityRemains  int          `json:"availability_remains,omitempty"`
++	SoldOut              bool         `json:"sold_out,omitempty"`
++	UpgradeVariants      int          `json:"upgrade_variants,omitempty"`
++	Background           *GiftBackgroundSpec `json:"background,omitempty"`
++	OfficialGiftID       int64        `json:"official_gift_id,string,omitempty"`
++	SourceManifestSHA256 string       `json:"source_manifest_sha256,omitempty"`
++	OfficialSourceJSON   json.RawMessage `json:"official_source_json,omitempty"`
+ 	Birthday             bool         `json:"birthday,omitempty"`
+ 	RequirePremium       bool         `json:"require_premium,omitempty"`
+ 	SupportOnly          bool         `json:"support_only,omitempty"`
+@@ -40,6 +49,14 @@ type GiftSpec struct {
+ 	Upgrade              *UpgradeSpec `json:"upgrade,omitempty"`
+ }
+ 
++// GiftBackgroundSpec preserves Telegram's default gift-card palette.
++type GiftBackgroundSpec struct {
++	CenterColor int `json:"center_color"`
++	EdgeColor   int `json:"edge_color"`
++	TextColor   int `json:"text_color"`
++}
++
+ // UpgradeSpec describes the optional collectible attribute pool (model /
+ // pattern / backdrop) a gift can be upgraded into.
+ type UpgradeSpec struct {
+@@ -60,6 +77,7 @@ type AttrSpec struct {
+ 	Permille  int    `json:"permille"`
+ 	Crafted   bool   `json:"crafted,omitempty"`
+ 	Rarity    string `json:"rarity,omitempty"`
++	OfficialDocumentID int64 `json:"official_document_id,string,omitempty"`
+ }
+ 
+ // BackdropSpec is one backdrop option: colors only, no animation.
+ type BackdropSpec struct {
+ 	Name     string `json:"name"`
++	BackdropID int `json:"backdrop_id,omitempty"`
+ 	Center   string `json:"center"`
+@@ -111,6 +129,41 @@ func ParseManifest(data []byte) (Manifest, error) {
+ 		if strings.TrimSpace(g.BaseAnimation) == "" {
+ 			return Manifest{}, fmt.Errorf("pack manifest: gift %q: base_animation is required", g.Title)
+ 		}
++		if g.AvailabilityTotal < 0 || g.AvailabilityRemains < 0 ||
++			g.AvailabilityRemains > g.AvailabilityTotal || g.UpgradeVariants < 0 {
++			return Manifest{}, fmt.Errorf("pack manifest: gift %q: invalid supply or variant count", g.Title)
++		}
++		if g.Limited && g.AvailabilityTotal <= 0 {
++			return Manifest{}, fmt.Errorf("pack manifest: gift %q: limited gift requires availability_total > 0", g.Title)
++		}
++		if g.SoldOut && (!g.Limited || g.AvailabilityRemains != 0) {
++			return Manifest{}, fmt.Errorf("pack manifest: gift %q: sold_out requires a limited gift with zero availability_remains", g.Title)
++		}
++		if g.OfficialGiftID < 0 {
++			return Manifest{}, fmt.Errorf("pack manifest: gift %q: official_gift_id cannot be negative", g.Title)
++		}
++		if g.OfficialGiftID == 0 {
++			if g.SourceManifestSHA256 != "" || len(g.OfficialSourceJSON) != 0 {
++				return Manifest{}, fmt.Errorf("pack manifest: gift %q: official provenance requires official_gift_id", g.Title)
++			}
++		} else {
++			hash, err := hex.DecodeString(strings.TrimSpace(g.SourceManifestSHA256))
++			if err != nil || len(hash) != 32 {
++				return Manifest{}, fmt.Errorf("pack manifest: gift %q: source_manifest_sha256 must be 32-byte hex", g.Title)
++			}
++			var source map[string]any
++			if len(g.OfficialSourceJSON) == 0 || json.Unmarshal(g.OfficialSourceJSON, &source) != nil || source == nil {
++				return Manifest{}, fmt.Errorf("pack manifest: gift %q: official_source_json must be a JSON object", g.Title)
++			}
++		}
++		if g.Background != nil {
++			for _, color := range []int{g.Background.CenterColor, g.Background.EdgeColor, g.Background.TextColor} {
++				if color < 0 || color > 0xffffff {
++					return Manifest{}, fmt.Errorf("pack manifest: gift %q: background colors must be RGB24 values", g.Title)
++				}
++			}
++		}
+ 		if g.Upgrade == nil {
+ 			continue
+@@ -151,6 +204,9 @@ func ParseManifest(data []byte) (Manifest, error) {
+ 		for _, b := range u.Backdrops {
+ 			if strings.TrimSpace(b.Name) == "" {
+ 				return Manifest{}, fmt.Errorf("pack manifest: gift %q: backdrop name is required", g.Title)
+ 			}
++			if b.BackdropID < 0 {
++				return Manifest{}, fmt.Errorf("pack manifest: gift %q: backdrop_id cannot be negative", g.Title)
++			}
+ 		}
+ 	}
+ 	return m, nil
+diff --git a/internal/app/giftpack/import.go b/internal/app/giftpack/import.go
+--- a/internal/app/giftpack/import.go
++++ b/internal/app/giftpack/import.go
+@@ -2,6 +2,7 @@ package giftpack
+ 
+ import (
+ 	"context"
++	"encoding/hex"
+ 	"errors"
+ 	"fmt"
+@@ -165,6 +166,20 @@ func buildBundle(prep Preparer, spec GiftSpec, assets AssetResolver) (domain.Star
+ }
+ 
+ func buildBundle(prep Preparer, spec GiftSpec, assets AssetResolver) (domain.StarGiftCatalogBundleWrite, error) {
++	var sourceHash []byte
++	if strings.TrimSpace(spec.SourceManifestSHA256) != "" {
++		var err error
++		sourceHash, err = hex.DecodeString(strings.TrimSpace(spec.SourceManifestSHA256))
++		if err != nil || len(sourceHash) != 32 {
++			return domain.StarGiftCatalogBundleWrite{}, fmt.Errorf("gift %q: source_manifest_sha256 must be 32-byte hex", spec.Title)
++		}
++	}
++	var background *domain.StarGiftBackground
++	if spec.Background != nil {
++		background = &domain.StarGiftBackground{
++			CenterColor: spec.Background.CenterColor,
++			EdgeColor:   spec.Background.EdgeColor,
++			TextColor:   spec.Background.TextColor,
++		}
++	}
+ 	baseData, err := assets.Open(spec.BaseAnimation)
+ 	if err != nil {
+@@ -184,6 +199,14 @@ func buildBundle(prep Preparer, spec GiftSpec, assets AssetResolver) (domain.StarGiftCatalogBundleWrite, error) {
+ 			Animation:            baseAnim,
+ 			Limited:              spec.Limited,
++			AvailabilityRemains:  spec.AvailabilityRemains,
++			SoldOut:              spec.SoldOut,
++			UpgradeVariants:      spec.UpgradeVariants,
++			Background:           background,
++			OfficialGiftID:       spec.OfficialGiftID,
++			SourceManifestSHA256: append([]byte(nil), sourceHash...),
++			OfficialSourceJSON:   append([]byte(nil), spec.OfficialSourceJSON...),
+ 			Birthday:             spec.Birthday,
+@@ -221,6 +244,8 @@ func buildBundle(prep Preparer, spec GiftSpec, assets AssetResolver) (domain.StarGiftCatalogBundleWrite, error) {
+ 		UpgradeStars: spec.Upgrade.UpgradeStars,
+ 		SupplyTotal:  spec.Upgrade.SupplyTotal,
+ 		SlugPrefix:   spec.Upgrade.SlugPrefix,
++		OfficialGiftID:       spec.OfficialGiftID,
++		SourceManifestSHA256: append([]byte(nil), sourceHash...),
+ 		Models:       models,
+@@ -249,6 +274,7 @@ func buildAttributes(prep Preparer, giftTitle string, kind domain.StarGiftCollectibleAttributeKind, specs []AttrSpec, assets AssetResolver) ([]domain.StarGiftCollectibleAttribute, error) {
+ 			RarityPermille: a.Permille,
+ 			Crafted:        a.Crafted,
++			OfficialDocumentID: a.OfficialDocumentID,
+ 			SortOrder:      i,
+@@ -284,7 +310,11 @@ func buildBackdrops(giftTitle string, specs []BackdropSpec) ([]domain.StarGiftCollectibleAttribute, error) {
+ 		}
++		backdropID := b.BackdropID
++		if backdropID == 0 {
++			backdropID = i + 1
++		}
+ 		out = append(out, domain.StarGiftCollectibleAttribute{
+@@ -293,7 +323,7 @@ func buildBackdrops(giftTitle string, specs []BackdropSpec) ([]domain.StarGiftCollectibleAttribute, error) {
+-			BackdropID:     i + 1,
++			BackdropID:     backdropID,
