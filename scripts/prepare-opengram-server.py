@@ -522,13 +522,13 @@ def prepare(root: Path) -> None:
 \t}
 '''
     wallet_text = replace_once(wallet_text, auth_date_old, auth_date_new, "Wallet Mini App auth_date validation")
-    wallet_main.write_text(wallet_text, encoding="utf-8", newline="\\n")
+    wallet_main.write_text(wallet_text, encoding="utf-8", newline="\n")
 
     wallet_tests = root / "cmd/walletminiapp/main_test.go"
     wallet_test_text = wallet_tests.read_text(encoding="utf-8")
     if "TestParseWebAppSessionRejectsMissingAuthDate" not in wallet_test_text:
-        wallet_test_text = wallet_test_text.rstrip() + "\\n\\n" + WALLET_AUTH_TESTS
-        wallet_tests.write_text(wallet_test_text, encoding="utf-8", newline="\\n")
+        wallet_test_text = wallet_test_text.rstrip() + "\n\n" + WALLET_AUTH_TESTS
+        wallet_tests.write_text(wallet_test_text, encoding="utf-8", newline="\n")
 
     docs = root / "docs/otp-delivery.md"
     if docs.is_file():
