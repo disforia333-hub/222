@@ -1,0 +1,29 @@
+name: OpenGram server build
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".gitmodules"
+      - "OPEN-GRAM-MIGRATION.md"
+      - ".github/workflows/opengram-server-build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "9.0.x"
+
+      - name: Build OpenGram solution
+        run: dotnet build vendor/opengram/source/MyTelegram.sln --configuration Release
+
