@@ -54,12 +54,13 @@ A platform is not considered integrated until:
 
 The pinned Android source now has a deterministic build-time preparation script:
 `scripts/prepare-android-source.py`. It changes the application ID and app label
-to AstralGram, injects operator-owned API credentials from environment/Gradle
-properties, disables Telegram-owned Google/Firebase/Maps credentials, and
-removes use of the upstream checked-in signing keystore. See
+to AstralGram, injects operator-owned API credentials and a numeric OpenGram
+server address, routes protocol DC IDs 1–5 to that same TCP endpoint, disables
+Telegram-owned Google/Firebase/Maps credentials, and uses the Android debug
+keystore instead of the upstream checked-in release keystore. See
 `docs/ANDROID-BUILD.md` for the local build command and required configuration.
 
-A compile-only build can use API ID `0` and an empty hash, but it cannot log in.
+A compile-only build uses API ID `0`, an empty hash and the fail-closed server address `0.0.0.0`; it cannot log in or connect.
 The Android build workflow is the first platform compile gate; a successful APK
 does not yet prove MTProto routing, phone OTP, push, media, calls, Stars or gift
 flows against a deployed OpenGram server. Those remain explicit acceptance work.
