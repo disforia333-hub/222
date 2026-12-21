@@ -52,3 +52,6 @@ The new OpenGram server workflow checks and builds the upstream Go server. The d
 - Telegram Desktop is open source under GPL-3.0. Use only the published upstream source and comply with its license; do not use or claim access to Telegram's closed/private source code.
 - Keep this product clearly unofficial and do not imply Telegram affiliation.
 - Never commit SMS credentials, API secrets, database passwords, MTProto private keys, phone numbers, or wallet secrets.
+
+
+Last cutover housekeeping: removed the obsolete `vendor/opengram` gitlink from the repository tree and pinned the Go server at `vendor/opengram-server`; the old Qt build workflows are no longer active.
