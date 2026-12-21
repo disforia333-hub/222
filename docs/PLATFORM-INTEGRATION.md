@@ -64,6 +64,20 @@ The Android build workflow is the first platform compile gate; a successful APK
 does not yet prove MTProto routing, phone OTP, push, media, calls, Stars or gift
 flows against a deployed OpenGram server. Those remain explicit acceptance work.
 
+## Web K adapter status
+
+The pinned Web K source now has a build-time adapter at
+`scripts/prepare-web-source.py`. It removes Telegram's main-domain API/hash/push
+override, changes page branding, and routes client/download/upload WebSocket
+connections to OpenGram's same-port `/apiws` endpoint. OpenGram aliases protocol
+DC IDs 1–5 to its single physical server; the web build defaults to DC 2.
+Configuration and build instructions are in `docs/WEB-BUILD.md`.
+
+The adapter's default API ID/hash are compile-only placeholders. The Web client
+still needs the operator's own API credentials, a deployed WSS endpoint and an
+exact allowed browser origin. A successful static build is not a successful
+login or end-to-end feature test.
+
 ## Automated source-integrity check
 
 The `Platform source integrity` workflow checks that every source entry in `integrations/platform-sources.lock.json` matches both the Git submodule gitlink commit and its `.gitmodules` URL. It deliberately does not clone the very large upstream repositories. This protects reproducibility, but does not replace platform builds or runtime tests.
