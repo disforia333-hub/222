@@ -373,7 +373,7 @@ func TestTwilioSenderMapsProviderRejection(t *testing.T) {
         writeJSON(w, map[string]any{"code": 21211, "message": "invalid phone number"})
     }))
     defer server.Close()
-    sender, err := New(Config{AccountSID: testAccountSID, AuthToken: "test-auth-token", From: "+15557654321", BaseURL: server.URL})
+    sender, err := New(Config{AccountSID: testAccountSID, AuthToken: "test-auth-token", From: "+15557654321", BaseURL: server.URL, AllowInsecureHTTP: true})
     if err != nil {
         t.Fatalf("New: %v", err)
     }
@@ -390,7 +390,7 @@ func TestTwilioSenderKeepsCodeWhenSuccessfulAcknowledgementIsIncomplete(t *testi
         writeJSON(w, map[string]string{"status": "queued"})
     }))
     defer server.Close()
-    sender, err := New(Config{AccountSID: testAccountSID, AuthToken: "test-auth-token", From: "+15557654321", BaseURL: server.URL})
+    sender, err := New(Config{AccountSID: testAccountSID, AuthToken: "test-auth-token", From: "+15557654321", BaseURL: server.URL, AllowInsecureHTTP: true})
     if err != nil {
         t.Fatalf("New: %v", err)
     }
@@ -406,7 +406,7 @@ func TestTwilioSenderRejectsInvalidChannelAndRecipient(t *testing.T) {
         writeJSON(w, map[string]string{"sid": "SMcccccccccccccccccccccccccccccccc"})
     }))
     defer server.Close()
-    sender, err := New(Config{AccountSID: testAccountSID, AuthToken: "test-auth-token", From: "+15557654321", BaseURL: server.URL})
+    sender, err := New(Config{AccountSID: testAccountSID, AuthToken: "test-auth-token", From: "+15557654321", BaseURL: server.URL, AllowInsecureHTTP: true})
     if err != nil {
         t.Fatalf("New: %v", err)
     }
