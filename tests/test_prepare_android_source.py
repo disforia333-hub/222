@@ -33,6 +33,10 @@ class PrepareAndroidSourceTests(unittest.TestCase):
                 "        release {\n            signingConfig signingConfigs.release\n        }\n    }\n}\n"
                 "apply plugin: 'com.google.gms.google-services'\n"
             ),
+            "TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java": (
+                "        native_init(currentAccount, version, layer, apiId, deviceModel, systemVersion, appVersion, langCode, systemLangCode, configPath, logPath, regId, cFingerprint, installer, packageId, timezoneOffset, userId, userPremium, enablePushConnection, ApplicationLoader.isNetworkOnline(), ApplicationLoader.getCurrentNetworkType(), SharedConfig.measureDevicePerformanceClass());\n"
+                "        checkConnection();\n"
+            ),
             "TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java": (
                 "public static int APP_ID = 4;\n"
                 'public static String APP_HASH = "014b35b6184100b085b0d0572f9b5103";\n'
@@ -72,11 +76,14 @@ class PrepareAndroidSourceTests(unittest.TestCase):
             props = (root / "gradle.properties").read_text()
             self.assertIn("APP_PACKAGE=org.astralgram.android", props)
             self.assertIn("ASTRALGRAM_API_ID=0", props)
+            self.assertIn("ASTRALGRAM_SERVER_IP=0.0.0.0", props)
+            self.assertIn("ASTRALGRAM_SERVER_PORT=2398", props)
             self.assertIn("RELEASE_STORE_PASSWORD=android", props)  # consumed only by upstream inactive variants
 
             library = (root / "TMessagesProj/build.gradle").read_text()
             self.assertIn('buildConfigField "int", "ASTRALGRAM_API_ID", astralgramApiId', library)
             self.assertIn('buildConfigField "String", "ASTRALGRAM_API_HASH"', library)
+            self.assertIn('buildConfigField "String", "ASTRALGRAM_SERVER_IP"', library)
             self.assertNotIn("com.google.gms.google-services", library)
 
             app = (root / "TMessagesProj_App/build.gradle").read_text()
@@ -87,6 +94,8 @@ class PrepareAndroidSourceTests(unittest.TestCase):
             build_vars = (root / "TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java").read_text()
             self.assertIn("BuildConfig.ASTRALGRAM_API_ID", build_vars)
             self.assertIn("BuildConfig.ASTRALGRAM_API_HASH", build_vars)
+            self.assertIn("ASTRALGRAM_SERVER_IP = BuildConfig.ASTRALGRAM_SERVER_IP", build_vars)
+            self.assertIn("ASTRALGRAM_SERVER_PORT = BuildConfig.ASTRALGRAM_SERVER_PORT", build_vars)
             self.assertNotIn("014b35b6184100b085b0d0572f9b5103", build_vars)
             self.assertNotIn("AIza", build_vars)
             self.assertIn('SUPPORTS_PASSKEYS = false', build_vars)
@@ -97,6 +106,9 @@ class PrepareAndroidSourceTests(unittest.TestCase):
 
             manifest = (root / "TMessagesProj/config/debug/AndroidManifest.xml").read_text()
             self.assertNotIn("AIza-test", manifest)
+            connections = (root / "TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java").read_text()
+            self.assertIn("native_applyDatacenterAddress(currentAccount, dcId, BuildVars.ASTRALGRAM_SERVER_IP, BuildVars.ASTRALGRAM_SERVER_PORT)", connections)
+            self.assertIn("dcId <= 5", connections)
             self.assertFalse((root / "TMessagesProj/google-services.json").exists())
             self.assertFalse((root / "TMessagesProj_App/google-services.json").exists())
 
