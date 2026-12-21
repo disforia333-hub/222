@@ -4,10 +4,10 @@
   "integration_policy": "upstream-sources-are-pinned-and-adapted-behind-AstralGram-owned-interfaces",
   "sources": {
     "android": {
-      "repository": "https://github.com/DrKLO/Telegram",
+      "repository": "https://github.com/TelegramMessenger/Telegram-Android",
       "ref": "master",
-      "commit": null,
-      "status": "source-identified; exact upstream ref must be resolved before adding a gitlink",
+      "commit": "4a0740dc2a41e53bbb563eee9dafdcf3999bb8d7",
+      "status": "upstream moved from DrKLO/Telegram; canonical repository pinned; AstralGram adapter not yet implemented",
       "target": "platforms/android"
     },
     "ios": {
