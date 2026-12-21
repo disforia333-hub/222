@@ -43,7 +43,7 @@ def prepare(root: Path) -> None:
     return customBase.replace(/\\/+$/, '') + '/' + path;
   }
 """
-        marker = "  const path = connectionType !== 'client' ? 'apiws' + TEST_SUFFIX + (premium ? PREMIUM_SUFFIX : '') : ('apiws' + TEST_SUFFIX);\\n  const chosenServer = "
+        marker = "  const path = connectionType !== 'client' ? 'apiws' + TEST_SUFFIX + (premium ? PREMIUM_SUFFIX : '') : ('apiws' + TEST_SUFFIX);\n  const chosenServer = "
         return replace_once(text, marker, marker.replace("  const chosenServer = ", insertion + "  const chosenServer = "), "OpenGram WebSocket endpoint")
     edit(dc, update_dc, "Custom OpenGram WebSocket transport endpoint")
 
