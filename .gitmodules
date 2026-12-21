@@ -1,0 +1,3 @@
+[submodule "vendor/opengram"]
+	path = vendor/opengram
+	url = https://github.com/opengram-server/opengram.git
