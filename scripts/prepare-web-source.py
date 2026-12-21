@@ -36,7 +36,7 @@ def prepare(root: Path) -> None:
 
     dc = root / "src/lib/mtproto/dcConfigurator.ts"
     def update_dc(text: str) -> str:
-        insertion = """  const customBase = import.meta.env.VITE_MTPROTO_WS_URL;
+        insertion = r"""  const customBase = import.meta.env.VITE_MTPROTO_WS_URL;
   if(!customBase || !/^wss?:\/\//i.test(customBase)) {
     throw new Error('AstralGram requires VITE_MTPROTO_WS_URL (ws:// or wss://) for the OpenGram server.');
   }
