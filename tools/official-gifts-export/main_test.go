@@ -1,0 +1,54 @@
+package main
+
+import (
+	"archive/zip"
+	"bytes"
+	"testing"
+
+	"github.com/owpengram/owpengram-td/tg"
+)
+
+func TestRarityInfoPermille(t *testing.T) {
+	kind, permille, err := rarityInfo(&tg.StarGiftAttributeRarity{Permille: 375})
+	if err != nil {
+		t.Fatalf("rarityInfo: %v", err)
+	}
+	if kind != "permille" || permille != 375 {
+		t.Fatalf("rarityInfo = %q/%d, want permille/375", kind, permille)
+	}
+}
+
+func TestRarityInfoRejectsOutOfRangePermille(t *testing.T) {
+	if _, _, err := rarityInfo(&tg.StarGiftAttributeRarity{Permille: 1001}); err == nil {
+		t.Fatal("out-of-range permille accepted")
+	}
+}
+
+func TestDeterministicZipSortsEntries(t *testing.T) {
+	first := map[string][]byte{"z.txt": []byte("last"), "a.txt": []byte("first")}
+	second := map[string][]byte{"a.txt": []byte("first"), "z.txt": []byte("last")}
+	one, err := deterministicZip(first)
+	if err != nil {
+		t.Fatalf("deterministicZip(first): %v", err)
+	}
+	two, err := deterministicZip(second)
+	if err != nil {
+		t.Fatalf("deterministicZip(second): %v", err)
+	}
+	if !bytes.Equal(one, two) {
+		t.Fatal("same files produced different ZIP bytes")
+	}
+	reader, err := zip.NewReader(bytes.NewReader(one), int64(len(one)))
+	if err != nil {
+		t.Fatalf("open generated ZIP: %v", err)
+	}
+	if len(reader.File) != 2 || reader.File[0].Name != "a.txt" || reader.File[1].Name != "z.txt" {
+		t.Fatalf("ZIP entry order = %+v", reader.File)
+	}
+}
+
+func TestDeterministicZipRejectsUnsafePath(t *testing.T) {
+	if _, err := deterministicZip(map[string][]byte{"../escape": []byte("bad")}); err == nil {
+		t.Fatal("path traversal entry accepted")
+	}
+}
