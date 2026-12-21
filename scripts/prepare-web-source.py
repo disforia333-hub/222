@@ -91,8 +91,8 @@ export const BASE_DC_ID = (configuredDcId >= 1 && configuredDcId <= 5 ? configur
             "VITE_MTPROTO_DC_ID=2\n"
             "VITE_MTPROTO_WS_URL=ws://127.0.0.1:2398\n"
             "VITE_MTPROTO_HAS_WS=true\n"
-            "VITE_MTPROTO_HAS_HTTP=false\n"
-            "VITE_MTPROTO_HTTP=false\n"
+            "VITE_MTPROTO_HAS_HTTP=\n"
+            "VITE_MTPROTO_HTTP=\n"
             "VITE_MTPROTO_SW=false\n",
             encoding="utf-8",
             newline="\n",
