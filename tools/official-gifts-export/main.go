@@ -147,6 +147,7 @@ type sourceGift struct {
 	Patterns            []sourceAttribute `json:"patterns,omitempty"`
 	Backdrops           []sourceAttribute `json:"backdrops,omitempty"`
 	SourceManifestSHA256 string           `json:"source_manifest_sha256"`
+	SourceArchiveSHA256   string           `json:"source_archive_sha256"`
 }
 
 type giftResult struct {
@@ -163,6 +164,7 @@ type giftResult struct {
 
 type report struct {
 	SourceManifestSHA256 string       `json:"source_manifest_sha256"`
+	SourceArchiveSHA256   string       `json:"source_archive_sha256"`
 	GiftsTotal            int          `json:"gifts_total"`
 	PacksCreated          int          `json:"packs_created"`
 	GiftsFailed           int          `json:"gifts_failed"`
@@ -209,6 +211,10 @@ func run(officialZip, assetsDir, outDir string, unlimitedSupply int) error {
 	if err != nil {
 		return err
 	}
+	archiveHash, err := fileSHA256(officialZip)
+	if err != nil {
+		return fmt.Errorf("hash official archive: %w", err)
+	}
 	names, err := loadGiftNames(filepath.Join(assetsDir, "Gifts_Details.json"))
 	if err != nil {
 		return err
@@ -227,7 +233,7 @@ func run(officialZip, assetsDir, outDir string, unlimitedSupply int) error {
 	if err := os.MkdirAll(outDir, 0o755); err != nil {
 		return fmt.Errorf("create output directory: %w", err)
 	}
-	result := report{SourceManifestSHA256: sourceHash, GiftsTotal: len(catalog.Gifts)}
+	result := report{SourceManifestSHA256: sourceHash, SourceArchiveSHA256: archiveHash, GiftsTotal: len(catalog.Gifts)}
 	for _, class := range catalog.Gifts {
 		gift, ok := class.(*tg.StarGift)
 		if !ok {
@@ -236,7 +242,7 @@ func run(officialZip, assetsDir, outDir string, unlimitedSupply int) error {
 			continue
 		}
 		outcome := giftResult{GiftID: strconv.FormatInt(gift.ID, 10)}
-		packName, packBytes, spec, err := buildGiftPack(entries, gift, names, sourceHash, unlimitedSupply)
+		packName, packBytes, spec, err := buildGiftPack(entries, gift, names, sourceHash, archiveHash, unlimitedSupply)
 		if err != nil {
 			outcome.Status, outcome.Error = "failed", err.Error()
 			result.GiftsFailed++
@@ -285,7 +291,7 @@ func run(officialZip, assetsDir, outDir string, unlimitedSupply int) error {
 	return nil
 }
 
-func buildGiftPack(entries map[string]*zip.File, gift *tg.StarGift, names map[string]string, sourceHash string, unlimitedSupply int) (string, []byte, giftSpec, error) {
+func buildGiftPack(entries map[string]*zip.File, gift *tg.StarGift, names map[string]string, sourceHash, archiveHash string, unlimitedSupply int) (string, []byte, giftSpec, error) {
 	if gift.ID <= 0 || gift.Sticker == nil {
 		return "", nil, giftSpec{}, fmt.Errorf("gift %d has invalid ID or missing sticker document", gift.ID)
 	}
@@ -398,7 +404,7 @@ func buildGiftPack(entries map[string]*zip.File, gift *tg.StarGift, names map[st
 		AuctionSlug: auctionSlug, GiftsPerRound: giftsPerRound, AuctionStartDate: auctionStartDate,
 		UpgradeStars: upgradeStars, UpgradeVariants: variants, BaseDocumentID: strconv.FormatInt(baseDocID, 10),
 		Background: background, Models: sourceModels, Patterns: sourcePatterns, Backdrops: sourceBackdrops,
-		SourceManifestSHA256: sourceHash,
+		SourceManifestSHA256: sourceHash, SourceArchiveSHA256: archiveHash,
 	}
 	sourceJSON, err := json.Marshal(source)
 	if err != nil {
@@ -554,6 +560,19 @@ func loadGiftNames(fileName string) (map[string]string, error) {
 		add(item.ID, firstNonEmpty(item.FullName, item.ShortName))
 	}
 	return names, nil
+}
+
+func fileSHA256(fileName string) (string, error) {
+	f, err := os.Open(fileName)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+	h := sha256.New()
+	if _, err := io.Copy(h, f); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
 func sourceManifestHash(entries map[string]*zip.File) (string, error) {
