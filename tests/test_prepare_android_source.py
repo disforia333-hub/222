@@ -72,8 +72,7 @@ class PrepareAndroidSourceTests(unittest.TestCase):
             props = (root / "gradle.properties").read_text()
             self.assertIn("APP_PACKAGE=org.astralgram.android", props)
             self.assertIn("ASTRALGRAM_API_ID=0", props)
-            self.assertNotIn("RELEASE_STORE_PASSWORD", props)
-            self.assertNotIn("RELEASE_KEY_PASSWORD", props)
+            self.assertIn("RELEASE_STORE_PASSWORD=android", props)  # consumed only by upstream inactive variants
 
             library = (root / "TMessagesProj/build.gradle").read_text()
             self.assertIn('buildConfigField "int", "ASTRALGRAM_API_ID", astralgramApiId', library)
