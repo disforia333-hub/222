@@ -22,7 +22,7 @@ import (
 )
 
 const (
-	maxAssetBytes = 8 << 20
+	maxAssetBytes = 512 << 10
 	maxPackBytes  = 32 << 20
 )
 
@@ -569,6 +569,9 @@ func convertAttributes(entries map[string]*zip.File, assets map[string][]byte, a
 	}
 	if len(models) < 2 || len(patterns) < 2 || len(backdrops) < 2 {
 		return nil, nil, nil, nil, nil, nil, fmt.Errorf("collectible pool requires at least two models, patterns and backdrops")
+	}
+	if len(models) > 512 || len(patterns) > 512 || len(backdrops) > 512 {
+		return nil, nil, nil, nil, nil, nil, fmt.Errorf("collectible attribute count exceeds the server limit of 512 per kind")
 	}
 	return models, patterns, backdrops, srcModels, srcPatterns, srcBackdrops, nil
 }
