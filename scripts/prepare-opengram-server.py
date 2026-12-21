@@ -43,7 +43,7 @@ const maxResponseBytes = 64 << 10
 var (
     accountSIDPattern = regexp.MustCompile("^AC[0-9a-fA-F]{32}$")
     serviceSIDPattern = regexp.MustCompile("^MG[0-9a-fA-F]{32}$")
-    e164Pattern = regexp.MustCompile("^\\\\\\\\+[1-9][0-9]{7,14}$")
+    e164Pattern = regexp.MustCompile("^\\\\+[1-9][0-9]{7,14}$")
 )
 
 type Config struct {
