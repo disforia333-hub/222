@@ -1,47 +1,65 @@
 # AstralGram developer tooling
 
-This repository now pins the upstream UI UX Pro Max design-intelligence skill as a Git submodule:
+## Windows workstation setup
 
-- Upstream: https://github.com/nextlevelbuilder/ui-ux-pro-max-skill
-- Pinned revision: `da1055ec70df4e4945eb4250e13aeacc01411ae7`
-- License: upstream MIT license (see the submodule's `LICENSE` file)
-- Local agent entry point: `.agents/skills/ui-ux-pro-max/SKILL.md`
-- Engineering workflow: `.agents/skills/astralgram-engineering/SKILL.md`
-
-## Clone/update
-Clone with submodules:
+The one-command setup provisions the real project toolchains:
 
 ```powershell
-git clone --branch chore/install-ui-ux-pro-max --recurse-submodules https://github.com/disforia333-hub/222.git AstralGram
-cd AstralGram
-```
-
-For an existing checkout:
-
-```powershell
+git fetch origin chore/install-ui-ux-pro-max
+git switch chore/install-ui-ux-pro-max
 git submodule update --init --recursive
-```
-
-## One-command local setup (Windows)
-Run from the repository root:
-
-```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\Install-AstralGram-DevTools.ps1
 ```
 
-The script checks for Python 3 and Node.js/npm. If missing, it can install the supported tooling through Windows Package Manager (winget), then invokes the official `ui-ux-pro-max-cli` to install the Codex-compatible workspace skill. It does not install every platform SDK, change system security policy, or alter global application configuration beyond installing missing runtimes when winget is used.
+The installer uses Windows Package Manager (winget) for missing packages and checks for supported versions. By default it installs:
 
-To validate paths and script syntax without installing anything:
+| Tool | Purpose |
+|---|---|
+| Git | Repository and submodule management |
+| Python 3.12 | Project scripts and UI UX Pro Max search |
+| Node.js (22.18+ or 24.11+) | Web client and CLI |
+| pnpm 11.16.0 | Pinned Web package manager |
+| Go 1.25.0+ | OpenGram server and exporter |
+| JDK 17 | Android Gradle builds |
+| Ruff | Python linting |
+| golangci-lint | Go static analysis |
+| UI UX Pro Max CLI | Codex-compatible workspace skill |
+| Visual Studio 2022 C++ Build Tools | Windows Desktop MSVC build |
+| CMake and Ninja | Native build tooling |
+| Rust stable MSVC | Wallet-engine/native dependencies |
+| Android Studio + Android SDK | Android IDE and SDK manager |
+| Android API 36 / Build Tools 36.0.0 | Android compile target |
+| Android NDK 28.2.13676358 / CMake 3.22.1 | Android native toolchain |
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\Install-AstralGram-DevTools.ps1 -ValidateOnly
-```
+The Android SDK packages are installed automatically when Android Studio's `sdkmanager` is available. If Android Studio first-run setup has not completed yet, finish its SDK Manager setup once and rerun the installer.
 
-## Other engineering capabilities
-- `AGENTS.md` provides repository-wide rules for coding agents.
-- `.agents/skills/astralgram-engineering/SKILL.md` covers debugging, test discipline, cross-platform integration, dependency restraint, and measured performance optimization.
-- Ponytail/code-simplification is available in the connected assistant environment and is recommended for reducing unnecessary complexity without changing behavior.
-- GitHub Actions continues to provide CI; the new agent-tooling workflow verifies the pinned skill and its search data.
+Optional profile switches:
+- `-SkipAndroid` skips Android Studio and SDK packages.
+- `-SkipDesktop` skips Visual Studio, CMake/Ninja and Rust.
+- `-ValidateOnly` checks the installer script and pinned UI UX Pro Max source without installing packages.
 
-## Scope and limitations
-This commits the tooling configuration to the AstralGram GitHub branch. It does not remotely execute installers on a personal Windows PC. The Windows setup command must be run in the user's checkout, because this chat has no access to that machine. iOS/Xcode, Android SDK/NDK, Qt/MSVC and Go toolchains are platform-specific and are not installed blindly by this script.
+The upstream Windows Desktop preparation script downloads its Qt and third-party libraries on first build; the installer does not duplicate that process.
+
+## Remote development
+
+Open the repository in GitHub Codespaces or VS Code Dev Containers to use the Linux toolchain declared in `.devcontainer/devcontainer.json`. It provisions Python 3.12, Node.js, Go 1.25.0, Java 17 and Rust, then installs pnpm and UI UX Pro Max CLI.
+
+The Linux remote environment can build/test Go, Web and Android when the Android SDK is added to that environment. It cannot build iOS (Xcode requires macOS) or Windows Desktop (MSVC/Windows SDK required).
+
+## CI toolchains and existing platform builds
+
+GitHub Actions already provides native runners for each platform:
+- Ubuntu: OpenGram Go server/exporter and Web TypeScript/Vite build.
+- Ubuntu: Android Gradle build with Java 17, Android API 36, NDK 28.2.13676358 and CMake 3.22.1.
+- macOS: iOS Simulator build with Xcode.
+- Windows: OpenGram Desktop MSVC release build.
+
+The workflows cache Go modules, pnpm packages, Android Gradle and the iOS Bazel cache to reduce repeat build time. Platform builds are compile gates; they do not prove phone login, messaging, payments, gifts, push, or TON production readiness.
+
+## iOS limitation
+
+Xcode, iOS Simulator runtimes and Apple signing tools cannot be installed on Windows. The repository's macOS GitHub Actions workflow is the remote build environment for iOS Simulator. Physical-device IPA signing still requires the operator's Apple Developer account, certificates and provisioning profiles.
+
+## Secrets and safety
+
+Never place API hashes, SMS credentials, signing keys, wallet seeds or deployment secrets in source files or committed configuration. Use local environment variables or GitHub Actions secrets. Compile-only defaults are intentionally unable to authenticate to a real server.

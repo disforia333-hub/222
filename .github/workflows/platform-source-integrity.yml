@@ -98,6 +98,13 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Cache iOS Bazel dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/astralgram-bazel-cache
+          key: ${{ runner.os }}-astralgram-ios-bazel-${{ hashFiles('vendor/telegram-ios/**') }}
+          restore-keys: |
+            ${{ runner.os }}-astralgram-ios-bazel-
       - name: Show Xcode toolchain
         run: xcodebuild -version
       - name: Prepare AstralGram iOS identity and OpenGram DC routes
@@ -146,7 +153,9 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22.18.0'
+          node-version: '24.11.0'
+          cache: pnpm
+          cache-dependency-path: vendor/telegram-web/pnpm-lock.yaml
       - name: Set up pnpm
         uses: pnpm/action-setup@v4
         with:
@@ -185,6 +194,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Cache Android Gradle dependencies
+        uses: gradle/actions/setup-gradle@v4
       - name: Set up Android SDK, NDK and CMake
         uses: android-actions/setup-android@v3
         with:

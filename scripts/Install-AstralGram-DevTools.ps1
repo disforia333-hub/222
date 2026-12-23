@@ -1,7 +1,9 @@
 [CmdletBinding()]
 param(
     [switch]$ValidateOnly,
-    [switch]$SkipRuntimeInstall
+    [switch]$SkipRuntimeInstall,
+    [switch]$SkipAndroid,
+    [switch]$SkipDesktop
 )
 
 $ErrorActionPreference = 'Stop'
@@ -14,49 +16,97 @@ function Refresh-ProcessPath {
     $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
     $env:Path = @($machinePath, $userPath, $env:Path) -join ';'
 
-    $knownNode = Join-Path $env:ProgramFiles 'nodejs'
-    if (Test-Path $knownNode) { $env:Path = "$knownNode;$env:Path" }
-    $knownPython = Join-Path $env:LocalAppData 'Programs\Python'
-    if (Test-Path $knownPython) {
-        Get-ChildItem $knownPython -Directory -ErrorAction SilentlyContinue |
-            ForEach-Object {
-                $env:Path = "$($_.FullName);$($_.FullName)\Scripts;$env:Path"
-            }
+    $extraPaths = @(
+        (Join-Path $env:ProgramFiles 'nodejs'),
+        (Join-Path $env:ProgramFiles 'Go\bin'),
+        (Join-Path $env:USERPROFILE 'go\bin'),
+        (Join-Path $env:APPDATA 'npm'),
+        (Join-Path $env:USERPROFILE '.cargo\bin')
+    )
+    foreach ($path in $extraPaths) {
+        if (Test-Path $path) { $env:Path = "$path;$env:Path" }
     }
 }
 
-function Install-WingetPackage([string]$Id) {
+function Install-WingetPackage([string]$Id, [string]$Override = '') {
     $winget = Get-Command winget -ErrorAction SilentlyContinue
     if (-not $winget) {
         throw "winget is unavailable. Install $Id manually, reopen PowerShell, and rerun this script."
     }
+
     Write-Host "Installing missing prerequisite: $Id" -ForegroundColor Cyan
-    & $winget.Source install --id $Id --exact --silent --accept-package-agreements --accept-source-agreements --disable-interactivity
+    $args = @(
+        'install', '--id', $Id, '--exact', '--silent',
+        '--accept-package-agreements', '--accept-source-agreements',
+        '--disable-interactivity'
+    )
+    if (-not [string]::IsNullOrWhiteSpace($Override)) {
+        $args += @('--override', $Override)
+    }
+    & $winget.Source @args
     if ($LASTEXITCODE -ne 0) {
         throw "winget failed to install $Id (exit code $LASTEXITCODE)."
     }
     Refresh-ProcessPath
 }
 
-function Test-Python3 {
-    foreach ($candidate in @('py', 'python', 'python3')) {
-        $command = Get-Command $candidate -ErrorAction SilentlyContinue
-        if (-not $command) { continue }
-        if ($candidate -eq 'py') {
-            & $command.Source -3 --version *> $null
-        } else {
-            & $command.Source --version *> $null
-        }
-        if ($LASTEXITCODE -eq 0) { return $candidate }
+function Test-Python312 {
+    $py = Get-Command py -ErrorAction SilentlyContinue
+    if ($py) {
+        & $py.Source -3.12 --version *> $null
+        if ($LASTEXITCODE -eq 0) { return $true }
+    }
+    return $false
+}
+
+function Test-Go125 {
+    $go = Get-Command go -ErrorAction SilentlyContinue
+    if (-not $go) { return $false }
+    $versionText = (& $go.Source version 2>&1 | Out-String)
+    if ($versionText -notmatch 'go(?<version>\d+\.\d+\.\d+)') { return $false }
+    return ([version]$Matches.version -ge [version]'1.25.0')
+}
+
+function Test-NodeForWeb {
+    $node = Get-Command node -ErrorAction SilentlyContinue
+    if (-not $node) { return $false }
+    $versionText = (& $node.Source -p 'process.versions.node' 2>&1 | Out-String).Trim()
+    try { $version = [version]$versionText } catch { return $false }
+    return (($version.Major -eq 22 -and $version -ge [version]'22.18.0') -or
+            ($version.Major -ge 24 -and $version -ge [version]'24.11.0'))
+}
+
+function Test-Java17 {
+    $java = Get-Command java -ErrorAction SilentlyContinue
+    if (-not $java) { return $false }
+    $versionText = (& $java.Source -version 2>&1 | Out-String)
+    return ($versionText -match 'version "17\.')
+}
+
+function Find-VcVars64 {
+    $roots = @(
+        (Join-Path $env:ProgramFiles 'Microsoft Visual Studio'),
+        (Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio')
+    )
+    foreach ($root in $roots) {
+        if (-not (Test-Path $root)) { continue }
+        $found = Get-ChildItem -Path $root -Filter 'vcvars64.bat' -Recurse -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -match '\\VC\\Auxiliary\\Build\\vcvars64\.bat$' } |
+            Select-Object -First 1
+        if ($found) { return $found.FullName }
     }
     return $null
 }
 
-if (-not (Test-Path $searchScript)) {
-    throw "UI UX Pro Max submodule is missing. Run: git submodule update --init --recursive"
-}
-if (-not (Test-Path (Join-Path $skillRepo 'LICENSE'))) {
-    throw 'The pinned UI UX Pro Max license file is missing.'
+function Find-SdkManager([string]$SdkRoot) {
+    $candidates = @(
+        (Join-Path $SdkRoot 'cmdline-tools\latest\bin\sdkmanager.bat'),
+        (Join-Path $SdkRoot 'cmdline-tools\bin\sdkmanager.bat')
+    )
+    foreach ($candidate in $candidates) {
+        if (Test-Path $candidate) { return $candidate }
+    }
+    return $null
 }
 
 $parseTokens = $null
@@ -68,56 +118,167 @@ if ($parseErrors -and $parseErrors.Count -gt 0) {
     throw "PowerShell syntax validation failed: $($parseErrors -join '; ')"
 }
 
+if (-not (Test-Path $searchScript) -or -not (Test-Path (Join-Path $skillRepo 'LICENSE'))) {
+    throw "UI UX Pro Max submodule is missing. Run: git submodule update --init --recursive"
+}
+
 if ($ValidateOnly) {
-    Write-Host 'PASS: UI UX Pro Max submodule, search script, license, and PowerShell syntax are present.'
+    Write-Host 'PASS: setup script syntax and pinned UI UX Pro Max files are present.'
     exit 0
 }
 
+if ($SkipRuntimeInstall) {
+    throw 'SkipRuntimeInstall is only supported with ValidateOnly. This installer provisions the required toolchain.'
+}
+
+if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
+    throw 'winget is required for automated Windows setup. Update App Installer from Microsoft Store and rerun.'
+}
+
 Refresh-ProcessPath
-$pythonCommand = Test-Python3
-if (-not $pythonCommand) {
-    if ($SkipRuntimeInstall) {
-        throw 'Python 3 is required for UI UX Pro Max. Install Python 3 and rerun.'
-    }
+
+# Core languages used by the repository: Python tooling, TypeScript/Web and Go server.
+if (-not (Test-Python312)) {
     Install-WingetPackage 'Python.Python.3.12'
-    $pythonCommand = Test-Python3
-}
-if (-not $pythonCommand) {
-    throw 'Python 3 installation could not be detected. Reopen PowerShell and rerun.'
-}
+    if (-not (Test-Python312)) { throw 'Python 3.12 was not detected after installation. Reopen PowerShell and rerun.' }
+} else { Write-Host 'PASS: Python 3.12 found.' -ForegroundColor Green }
 
-$node = Get-Command node -ErrorAction SilentlyContinue
-$npm = Get-Command npm -ErrorAction SilentlyContinue
-$npx = Get-Command npx -ErrorAction SilentlyContinue
-if (-not $node -or -not $npm -or -not $npx) {
-    if ($SkipRuntimeInstall) {
-        throw 'Node.js LTS/npm/npx is required for the official UI UX Pro Max installer.'
-    }
+if (-not (Test-NodeForWeb)) {
     Install-WingetPackage 'OpenJS.NodeJS.LTS'
-    $node = Get-Command node -ErrorAction SilentlyContinue
-    $npm = Get-Command npm -ErrorAction SilentlyContinue
-    $npx = Get-Command npx -ErrorAction SilentlyContinue
-}
-if (-not $node -or -not $npm -or -not $npx) {
-    throw 'Node.js/npm/npx was not detected after installation. Reopen PowerShell and rerun.'
+    if (-not (Test-NodeForWeb)) { throw 'A supported Node.js version (22.18+ or 24.11+) was not detected. Reopen PowerShell and rerun.' }
+} else { Write-Host 'PASS: supported Node.js found.' -ForegroundColor Green }
+
+if (-not (Test-Go125)) {
+    Install-WingetPackage 'GoLang.Go'
+    if (-not (Test-Go125)) { throw 'Go 1.25.0 or newer was not detected. Reopen PowerShell and rerun.' }
+} else { Write-Host 'PASS: Go 1.25.0+ found.' -ForegroundColor Green }
+
+if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
+    Install-WingetPackage 'Git.Git'
+    if (-not (Get-Command git -ErrorAction SilentlyContinue)) { throw 'Git was not detected after installation.' }
+} else { Write-Host 'PASS: Git found.' -ForegroundColor Green }
+
+# Java 17 is the pinned Android build runtime.
+if (-not (Test-Java17)) {
+    Install-WingetPackage 'EclipseAdoptium.Temurin.17.JDK'
+    if (-not (Test-Java17)) { throw 'JDK 17 was not detected. Reopen PowerShell and rerun.' }
+} else { Write-Host 'PASS: JDK 17 found.' -ForegroundColor Green }
+
+# Editor-neutral package tools and static-analysis helpers.
+$npm = Get-Command npm -ErrorAction SilentlyContinue
+if (-not $npm) { throw 'npm is missing; reinstall Node.js LTS and rerun.' }
+& $npm.Source install --global 'pnpm@11.16.0' 'ui-ux-pro-max-cli@latest'
+if ($LASTEXITCODE -ne 0) { throw 'npm failed to install pnpm and UI UX Pro Max CLI.' }
+Refresh-ProcessPath
+
+$py = Get-Command py -ErrorAction SilentlyContinue
+if ($py) {
+    & $py.Source -3.12 -m pip install --user --upgrade ruff
+    if ($LASTEXITCODE -ne 0) { throw 'Failed to install Ruff for Python linting.' }
 }
 
-Write-Host 'Installing the official UI UX Pro Max workspace skill for Codex...' -ForegroundColor Cyan
+$go = Get-Command go -ErrorAction SilentlyContinue
+if ($go) {
+    & $go.Source install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
+    if ($LASTEXITCODE -ne 0) { throw 'Failed to install golangci-lint.' }
+}
+
+if (-not $SkipDesktop) {
+    if (-not (Find-VcVars64)) {
+        $vsOverride = '--wait --quiet --norestart --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended'
+        Install-WingetPackage 'Microsoft.VisualStudio.2022.BuildTools' $vsOverride
+    }
+    if (-not (Find-VcVars64)) {
+        throw 'Visual Studio 2022 C++ Build Tools were not detected. Reopen PowerShell or run Visual Studio Installer to finish the installation.'
+    }
+
+    if (-not (Get-Command cmake -ErrorAction SilentlyContinue)) {
+        Install-WingetPackage 'Kitware.CMake'
+    }
+    if (-not (Get-Command ninja -ErrorAction SilentlyContinue)) {
+        Install-WingetPackage 'Ninja-build.Ninja'
+    }
+
+    if (-not (Get-Command rustup -ErrorAction SilentlyContinue)) {
+        Install-WingetPackage 'Rustlang.Rustup'
+    }
+    $rustup = Get-Command rustup -ErrorAction SilentlyContinue
+    if ($rustup) {
+        & $rustup.Source toolchain install stable-x86_64-pc-windows-msvc
+        if ($LASTEXITCODE -ne 0) { throw 'Rust stable MSVC toolchain installation failed.' }
+    }
+    Write-Host 'PASS: Visual Studio C++ Build Tools, CMake/Ninja and Rust toolchain configured.' -ForegroundColor Green
+}
+
+if (-not $SkipAndroid) {
+    if (-not (Get-Command studio64 -ErrorAction SilentlyContinue) -and
+        -not (Test-Path (Join-Path $env:ProgramFiles 'Android\Android Studio\bin\studio64.exe')) -and
+        -not (Test-Path (Join-Path $env:LOCALAPPDATA 'Programs\Android Studio\bin\studio64.exe'))) {
+        Install-WingetPackage 'Google.AndroidStudio'
+    }
+
+    $sdkRoot = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { Join-Path $env:LOCALAPPDATA 'Android\Sdk' }
+    [Environment]::SetEnvironmentVariable('ANDROID_HOME', $sdkRoot, 'User')
+    [Environment]::SetEnvironmentVariable('ANDROID_SDK_ROOT', $sdkRoot, 'User')
+    $env:ANDROID_HOME = $sdkRoot
+    $env:ANDROID_SDK_ROOT = $sdkRoot
+
+    $sdkManager = Find-SdkManager $sdkRoot
+    if ($sdkManager) {
+        Write-Host 'Accepting Android SDK licenses...' -ForegroundColor Cyan
+        1..100 | ForEach-Object { 'y' } | & $sdkManager "--sdk_root=$sdkRoot" --licenses
+        if ($LASTEXITCODE -ne 0) { throw 'Android SDK license acceptance failed.' }
+
+        Write-Host 'Installing pinned Android SDK/NDK/CMake packages...' -ForegroundColor Cyan
+        $sdkArgs = @(
+            "--sdk_root=$sdkRoot", '--install',
+            'platform-tools', 'platforms;android-36', 'build-tools;36.0.0',
+            'ndk;28.2.13676358', 'cmake;3.22.1'
+        )
+        & $sdkManager @sdkArgs
+        if ($LASTEXITCODE -ne 0) { throw 'Android SDK/NDK package installation failed.' }
+
+        $platformTools = Join-Path $sdkRoot 'platform-tools'
+        if (Test-Path $platformTools) {
+            $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+            if ($userPath -notlike "*$platformTools*") {
+                [Environment]::SetEnvironmentVariable('Path', "$userPath;$platformTools", 'User')
+            }
+        }
+        Write-Host 'PASS: Android SDK, NDK 28.2 and CMake packages installed.' -ForegroundColor Green
+    } else {
+        Write-Warning 'Android Studio is installed, but sdkmanager is not ready yet. Complete Android Studio Setup Wizard / SDK Manager once, then rerun this script to install API 36, NDK 28.2.13676358 and CMake 3.22.1.'
+    }
+}
+
+# Install the official Codex-compatible workspace skill.
+Refresh-ProcessPath
+$uipro = Get-Command uipro -ErrorAction SilentlyContinue
+if (-not $uipro) { throw 'The uipro CLI was not found after npm installation.' }
 Push-Location $repoRoot
 try {
-    & $npx.Source --yes ui-ux-pro-max-cli@latest init --ai codex
-    if ($LASTEXITCODE -ne 0) {
-        throw "UI UX Pro Max installer failed (exit code $LASTEXITCODE)."
-    }
+    & $uipro.Source init --ai codex
+    if ($LASTEXITCODE -ne 0) { throw 'UI UX Pro Max Codex workspace installation failed.' }
 } finally {
     Pop-Location
 }
 
-$installedSkill = Join-Path $repoRoot '.agents\skills\ui-ux-pro-max\SKILL.md'
-if (-not (Test-Path $installedSkill)) {
-    throw "Installer exited successfully but expected skill file was not found: $installedSkill"
+# Add common user-level language tool paths without replacing existing PATH entries.
+$goBin = Join-Path $env:USERPROFILE 'go\bin'
+$cargoBin = Join-Path $env:USERPROFILE '.cargo\bin'
+foreach ($path in @($goBin, $cargoBin)) {
+    if (Test-Path $path) {
+        $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+        if ($userPath -notlike "*$path*") {
+            [Environment]::SetEnvironmentVariable('Path', "$userPath;$path", 'User')
+        }
+    }
 }
 
-Write-Host 'PASS: UI UX Pro Max is installed for this Codex workspace.' -ForegroundColor Green
-Write-Host 'Repository engineering guidance is available through AGENTS.md and .agents/skills/astralgram-engineering/SKILL.md.'
-Write-Host 'Run the platform-specific build guide before installing optional Android/iOS/Desktop SDKs.'
+Write-Host ''
+Write-Host 'AstralGram Windows developer toolchain provisioning finished.' -ForegroundColor Green
+Write-Host 'Installed/checked: Git, Python 3.12, Node.js, pnpm, Go 1.25+, JDK 17, Ruff, golangci-lint, UI UX Pro Max.'
+if (-not $SkipDesktop) { Write-Host 'Desktop: VS 2022 C++ Build Tools, CMake, Ninja, Rust stable (Qt/libs are provisioned by the upstream build script).' }
+if (-not $SkipAndroid) { Write-Host 'Android: Android Studio and pinned SDK/NDK if sdkmanager was available.' }
+Write-Host 'iOS/Xcode is macOS-only and is built by the repository macOS GitHub Actions runner.'
+Write-Host 'Open a new PowerShell window so updated PATH/JAVA_HOME/Android SDK settings are loaded.'

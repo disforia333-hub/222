@@ -32,7 +32,12 @@ jobs:
       - name: Checkout pinned tooling
         uses: actions/checkout@v4
         with:
-          submodules: recursive
+          submodules: false
+      - name: Fetch only the pinned UI UX Pro Max skill
+        shell: pwsh
+        run: |
+          git submodule update --init --depth 1 vendor/ui-ux-pro-max-skill
+          if ($LASTEXITCODE -ne 0) { throw "UI UX Pro Max submodule checkout failed." }
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -41,6 +46,28 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.25.0"
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install pinned pnpm
+        shell: pwsh
+        run: |
+          npm install --global pnpm@11.16.0
+          if ($LASTEXITCODE -ne 0) { throw "pnpm installation failed." }
+      - name: Check language toolchains
+        shell: pwsh
+        run: |
+          python --version
+          node --version
+          pnpm --version
+          go version
+          java -version
       - name: Check submodule pin and setup script
         shell: pwsh
         run: |
