@@ -50,10 +50,10 @@ function Install-WingetPackage([string]$Id, [string]$Override = '') {
     Refresh-ProcessPath
 }
 
-function Test-Python312 {
+function Test-PythonVersion([string]$Version) {
     $py = Get-Command py -ErrorAction SilentlyContinue
     if ($py) {
-        & $py.Source -3.12 --version *> $null
+        & $py.Source "-$Version" --version *> $null
         if ($LASTEXITCODE -eq 0) { return $true }
     }
     return $false
@@ -150,10 +150,16 @@ if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
 Refresh-ProcessPath
 
 # Core languages used by the repository: Python tooling, TypeScript/Web and Go server.
-if (-not (Test-Python312)) {
+if (-not (Test-PythonVersion '3.12')) {
     Install-WingetPackage 'Python.Python.3.12'
-    if (-not (Test-Python312)) { throw 'Python 3.12 was not detected after installation. Reopen PowerShell and rerun.' }
+    if (-not (Test-PythonVersion '3.12')) { throw 'Python 3.12 was not detected after installation. Reopen PowerShell and rerun.' }
 } else { Write-Host 'PASS: Python 3.12 found.' -ForegroundColor Green }
+
+# The pinned Windows Desktop CI uses Python 3.10 for its upstream prepare scripts.
+if (-not (Test-PythonVersion '3.10')) {
+    Install-WingetPackage 'Python.Python.3.10'
+    if (-not (Test-PythonVersion '3.10')) { throw 'Python 3.10 was not detected after installation. Reopen PowerShell and rerun.' }
+} else { Write-Host 'PASS: Python 3.10 found.' -ForegroundColor Green }
 
 if (-not (Test-NodeForWeb)) {
     Install-WingetPackage 'OpenJS.NodeJS.LTS'
