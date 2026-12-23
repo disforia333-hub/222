@@ -18,7 +18,28 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          submodules: recursive
+          submodules: false
+
+      - name: Fetch only the pinned Desktop source and nested dependencies
+        shell: pwsh
+        run: |
+          git submodule update --init --recursive --depth 1 vendor/owpengram-desktop-client
+          if ($LASTEXITCODE -ne 0) { throw "Desktop source checkout failed." }
+
+      - name: Resolve Desktop source pin
+        id: desktop-source
+        shell: pwsh
+        run: |
+          $sha = git rev-parse "HEAD:vendor/owpengram-desktop-client"
+          "sha=$sha" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Cache prepared Windows native libraries
+        uses: actions/cache@v4
+        with:
+          path: vendor/Libraries/win64/local
+          key: ${{ runner.os }}-desktop-libs-${{ steps.desktop-source.outputs.sha }}
+          restore-keys: |
+            ${{ runner.os }}-desktop-libs-
 
       - uses: actions/setup-python@v5
         with:

@@ -19,3 +19,6 @@
 [submodule "vendor/telegram-android"]
 	path = vendor/telegram-android
 	url = https://github.com/TelegramMessenger/Telegram-Android.git
+[submodule "vendor/ui-ux-pro-max-skill"]
+	path = vendor/ui-ux-pro-max-skill
+	url = https://github.com/nextlevelbuilder/ui-ux-pro-max-skill.git
