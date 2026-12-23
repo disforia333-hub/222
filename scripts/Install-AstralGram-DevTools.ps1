@@ -59,9 +59,10 @@ if (-not (Test-Path (Join-Path $skillRepo 'LICENSE'))) {
     throw 'The pinned UI UX Pro Max license file is missing.'
 }
 
+$parseTokens = $null
 $parseErrors = $null
 [void][System.Management.Automation.Language.Parser]::ParseFile(
-    $PSCommandPath, [ref]$null, [ref]$parseErrors
+    $PSCommandPath, [ref]$parseTokens, [ref]$parseErrors
 )
 if ($parseErrors -and $parseErrors.Count -gt 0) {
     throw "PowerShell syntax validation failed: $($parseErrors -join '; ')"
