@@ -35,15 +35,15 @@ function Install-WingetPackage([string]$Id, [string]$Override = '') {
     }
 
     Write-Host "Installing missing prerequisite: $Id" -ForegroundColor Cyan
-    $args = @(
+    $wingetArgs = @(
         'install', '--id', $Id, '--exact', '--silent',
         '--accept-package-agreements', '--accept-source-agreements',
         '--disable-interactivity'
     )
     if (-not [string]::IsNullOrWhiteSpace($Override)) {
-        $args += @('--override', $Override)
+        $wingetArgs += @('--override', $Override)
     }
-    & $winget.Source @args
+    & $winget.Source @wingetArgs
     if ($LASTEXITCODE -ne 0) {
         throw "winget failed to install $Id (exit code $LASTEXITCODE)."
     }
@@ -163,6 +163,22 @@ if (-not (Test-Java17)) {
     Install-WingetPackage 'EclipseAdoptium.Temurin.17.JDK'
     if (-not (Test-Java17)) { throw 'JDK 17 was not detected. Reopen PowerShell and rerun.' }
 } else { Write-Host 'PASS: JDK 17 found.' -ForegroundColor Green }
+
+$javaCommand = Get-Command java -ErrorAction SilentlyContinue
+if ($javaCommand) {
+    $javaHome = Split-Path -Parent (Split-Path -Parent $javaCommand.Source)
+    if (Test-Path $javaHome) {
+        [Environment]::SetEnvironmentVariable('JAVA_HOME', $javaHome, 'User')
+        $env:JAVA_HOME = $javaHome
+    }
+}
+
+if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
+    Install-WingetPackage 'GitHub.cli'
+}
+if (-not (Get-Command rg -ErrorAction SilentlyContinue)) {
+    Install-WingetPackage 'BurntSushi.ripgrep.MSVC'
+}
 
 # Editor-neutral package tools and static-analysis helpers.
 $npm = Get-Command npm -ErrorAction SilentlyContinue
