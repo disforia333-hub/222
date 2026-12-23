@@ -1,7 +1,6 @@
 [CmdletBinding()]
 param(
     [switch]$ValidateOnly,
-    [switch]$SkipRuntimeInstall,
     [switch]$SkipAndroid,
     [switch]$SkipDesktop
 )
@@ -21,6 +20,7 @@ function Refresh-ProcessPath {
         (Join-Path $env:ProgramFiles 'Go\bin'),
         (Join-Path $env:USERPROFILE 'go\bin'),
         (Join-Path $env:APPDATA 'npm'),
+        (Join-Path $env:APPDATA 'Python\Python312\Scripts'),
         (Join-Path $env:USERPROFILE '.cargo\bin')
     )
     foreach ($path in $extraPaths) {
@@ -76,6 +76,22 @@ function Test-NodeForWeb {
             ($version.Major -ge 24 -and $version -ge [version]'24.11.0'))
 }
 
+function Find-Jdk17 {
+    $roots = @(
+        (Join-Path $env:ProgramFiles 'Eclipse Adoptium'),
+        (Join-Path $env:ProgramFiles 'Adoptium')
+    )
+    foreach ($root in $roots) {
+        if (-not (Test-Path $root)) { continue }
+        $jdk = Get-ChildItem -Path $root -Directory -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -like 'jdk-17*' } |
+            Sort-Object Name -Descending |
+            Select-Object -First 1
+        if ($jdk -and (Test-Path (Join-Path $jdk.FullName 'bin\java.exe'))) { return $jdk.FullName }
+    }
+    return $null
+}
+
 function Test-Java17 {
     $java = Get-Command java -ErrorAction SilentlyContinue
     if (-not $java) { return $false }
@@ -127,10 +143,6 @@ if ($ValidateOnly) {
     exit 0
 }
 
-if ($SkipRuntimeInstall) {
-    throw 'SkipRuntimeInstall is only supported with ValidateOnly. This installer provisions the required toolchain.'
-}
-
 if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
     throw 'winget is required for automated Windows setup. Update App Installer from Microsoft Store and rerun.'
 }
@@ -158,20 +170,18 @@ if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
     if (-not (Get-Command git -ErrorAction SilentlyContinue)) { throw 'Git was not detected after installation.' }
 } else { Write-Host 'PASS: Git found.' -ForegroundColor Green }
 
-# Java 17 is the pinned Android build runtime.
-if (-not (Test-Java17)) {
-    Install-WingetPackage 'EclipseAdoptium.Temurin.17.JDK'
-    if (-not (Test-Java17)) { throw 'JDK 17 was not detected. Reopen PowerShell and rerun.' }
-} else { Write-Host 'PASS: JDK 17 found.' -ForegroundColor Green }
-
-$javaCommand = Get-Command java -ErrorAction SilentlyContinue
-if ($javaCommand) {
-    $javaHome = Split-Path -Parent (Split-Path -Parent $javaCommand.Source)
-    if (Test-Path $javaHome) {
-        [Environment]::SetEnvironmentVariable('JAVA_HOME', $javaHome, 'User')
-        $env:JAVA_HOME = $javaHome
-    }
+# Java 17 is the pinned Android build runtime. Prefer the pinned JDK even if another Java is installed.
+if (-not (Find-Jdk17)) {
+    if (-not (Test-Java17)) { Install-WingetPackage 'EclipseAdoptium.Temurin.17.JDK' }
 }
+$javaHome = Find-Jdk17
+if ($javaHome) {
+    $env:JAVA_HOME = $javaHome
+    $env:Path = "$(Join-Path $javaHome 'bin');$env:Path"
+    [Environment]::SetEnvironmentVariable('JAVA_HOME', $javaHome, 'User')
+}
+if (-not (Test-Java17)) { throw 'JDK 17 was not detected. Reopen PowerShell and rerun.' }
+Write-Host 'PASS: JDK 17 configured.' -ForegroundColor Green
 
 if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
     Install-WingetPackage 'GitHub.cli'
