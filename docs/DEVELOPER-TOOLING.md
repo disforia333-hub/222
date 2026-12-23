@@ -18,7 +18,8 @@ The installer uses Windows Package Manager (winget) for missing packages and che
 | Git | Repository and submodule management |
 | GitHub CLI (`gh`) | Remote repository, issue and CI workflows |
 | ripgrep (`rg`) | Fast code search across platform source trees |
-| Python 3.12 | Project scripts and UI UX Pro Max search |
+| Python 3.12 | Project scripts, Ruff and UI UX Pro Max search |
+| Python 3.10 | Pinned Windows Desktop source preparation scripts |
 | Node.js (22.18+ or 24.11+) | Web client and CLI |
 | pnpm 11.16.0 | Pinned Web package manager |
 | Go 1.25.0+ | OpenGram server and exporter |
