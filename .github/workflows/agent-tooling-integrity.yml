@@ -79,8 +79,18 @@ jobs:
         run: |
           python vendor/ui-ux-pro-max-skill/src/ui-ux-pro-max/scripts/search.py "messaging app desktop cross platform" --design-system -p "AstralGram"
           if ($LASTEXITCODE -ne 0) { throw "UI UX Pro Max search smoke test failed." }
-      - name: Check Codex installer dry run
+      - name: Smoke-test Codex skill installation in an isolated folder
         shell: pwsh
         run: |
-          npx --yes ui-ux-pro-max-cli@latest init --ai codex --dry-run
-          if ($LASTEXITCODE -ne 0) { throw "UI UX Pro Max CLI dry run failed." }
+          $smoke = Join-Path $env:RUNNER_TEMP "uipro-codex-smoke"
+          New-Item -ItemType Directory -Force -Path $smoke | Out-Null
+          Push-Location $smoke
+          try {
+            npx --yes ui-ux-pro-max-cli@latest init --ai codex
+            if ($LASTEXITCODE -ne 0) { throw "UI UX Pro Max Codex install failed." }
+            $skill = Join-Path $smoke ".agents\skills\ui-ux-pro-max\SKILL.md"
+            if (!(Test-Path $skill)) { throw "Codex skill file was not generated: $skill" }
+            Write-Host "PASS: Codex skill generated at $skill"
+          } finally {
+            Pop-Location
+          }
