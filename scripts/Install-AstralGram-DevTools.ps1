@@ -232,6 +232,8 @@ if (-not $SkipDesktop) {
     if ($rustup) {
         & $rustup.Source toolchain install stable-x86_64-pc-windows-msvc
         if ($LASTEXITCODE -ne 0) { throw 'Rust stable MSVC toolchain installation failed.' }
+        & $rustup.Source default stable-x86_64-pc-windows-msvc
+        if ($LASTEXITCODE -ne 0) { throw 'Could not set the Rust MSVC toolchain as the default.' }
     }
     Write-Host 'PASS: Visual Studio C++ Build Tools, CMake/Ninja and Rust toolchain configured.' -ForegroundColor Green
 }
@@ -252,7 +254,8 @@ if (-not $SkipAndroid) {
     $sdkManager = Find-SdkManager $sdkRoot
     if ($sdkManager) {
         Write-Host 'Accepting Android SDK licenses...' -ForegroundColor Cyan
-        1..100 | ForEach-Object { 'y' } | & $sdkManager "--sdk_root=$sdkRoot" --licenses
+        $licenseAnswers = 1..100 | ForEach-Object { 'y' }
+        $licenseAnswers | & $sdkManager "--sdk_root=$sdkRoot" --licenses
         if ($LASTEXITCODE -ne 0) { throw 'Android SDK license acceptance failed.' }
 
         Write-Host 'Installing pinned Android SDK/NDK/CMake packages...' -ForegroundColor Cyan
