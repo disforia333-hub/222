@@ -86,7 +86,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path $smoke | Out-Null
           Push-Location $smoke
           try {
-            npx --yes ui-ux-pro-max-cli@latest init --ai codex
+            npx --yes ui-ux-pro-max-cli@latest init --ai codex --force
             if ($LASTEXITCODE -ne 0) { throw "UI UX Pro Max Codex install failed." }
             $skill = Join-Path $smoke ".agents\skills\ui-ux-pro-max\SKILL.md"
             if (!(Test-Path $skill)) { throw "Codex skill file was not generated: $skill" }
