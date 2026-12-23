@@ -292,7 +292,7 @@ $uipro = Get-Command uipro -ErrorAction SilentlyContinue
 if (-not $uipro) { throw 'The uipro CLI was not found after npm installation.' }
 Push-Location $repoRoot
 try {
-    & $uipro.Source init --ai codex
+    & $uipro.Source init --ai codex --force
     if ($LASTEXITCODE -ne 0) { throw 'UI UX Pro Max Codex workspace installation failed.' }
 } finally {
     Pop-Location
