@@ -1,0 +1,51 @@
+name: Agent tooling integrity
+
+on:
+  pull_request:
+    paths:
+      - "AGENTS.md"
+      - ".agents/**"
+      - ".gitmodules"
+      - "docs/DEVELOPER-TOOLING.md"
+      - "scripts/Install-AstralGram-DevTools.ps1"
+      - ".github/workflows/agent-tooling-integrity.yml"
+      - "vendor/ui-ux-pro-max-skill"
+  push:
+    branches:
+      - chore/install-ui-ux-pro-max
+    paths:
+      - "AGENTS.md"
+      - ".agents/**"
+      - ".gitmodules"
+      - "docs/DEVELOPER-TOOLING.md"
+      - "scripts/Install-AstralGram-DevTools.ps1"
+      - ".github/workflows/agent-tooling-integrity.yml"
+      - "vendor/ui-ux-pro-max-skill"
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout pinned tooling
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Check submodule pin and setup script
+        shell: pwsh
+        run: |
+          git submodule status vendor/ui-ux-pro-max-skill
+          if ($LASTEXITCODE -ne 0) { throw "Submodule status failed." }
+          ./scripts/Install-AstralGram-DevTools.ps1 -ValidateOnly
+      - name: Check UI UX Pro Max search data
+        shell: pwsh
+        run: |
+          python vendor/ui-ux-pro-max-skill/src/ui-ux-pro-max/scripts/search.py "messaging app desktop cross platform" --design-system -p "AstralGram"
+          if ($LASTEXITCODE -ne 0) { throw "UI UX Pro Max search smoke test failed." }
+      - name: Check Codex installer dry run
+        shell: pwsh
+        run: |
+          npx --yes ui-ux-pro-max-cli@latest init --ai codex --dry-run
+          if ($LASTEXITCODE -ne 0) { throw "UI UX Pro Max CLI dry run failed." }
